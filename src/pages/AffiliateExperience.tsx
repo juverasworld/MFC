@@ -1,215 +1,238 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { ComponentType } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowRight, ArrowUpRight, BadgeCheck, BookOpen,
-  CalendarDays, Check, ChevronDown, CircleHelp, Copy,
-  ExternalLink, Gift, Link2, Menu, MoreHorizontal, Network, Play,
-  Search, ShieldCheck, ShoppingBag, Sparkles, Trophy, UsersRound, Wallet, X,
+  ArrowRight, BadgeCheck, BookOpen, Check, CircleHelp, Copy, ExternalLink,
+  Gift, Link2, LogOut, Menu, Network, ShoppingBag, Trophy, UsersRound, Wallet,
 } from "lucide-react";
+import {
+  clearMfcSession, getPromoterDashboard, getPromoterProfile,
+  initializePromoterPayment, readMfcSession,
+} from "../lib/mfcPlatform";
+import type { PromoterDashboard, PromoterProfile } from "../lib/mfcPlatform";
 import "./AffiliateExperience.css";
+import "./PlatformIntegration.css";
 
 type Section = "Overview" | "Book store" | "My network" | "Leaderboard" | "Resources" | "Payouts";
-
-const levels = [
-  { level: "L1", label: "Direct sales", rate: "20%", amount: "₦5,000", color: "level-one", people: "12 promoters", count: 12 },
-  { level: "L2", label: "Level two", rate: "10%", amount: "₦2,500", color: "level-two", people: "38 promoters", count: 38 },
-  { level: "L3", label: "Level three", rate: "5%", amount: "₦1,250", color: "level-three", people: "104 promoters", count: 104 },
-  { level: "L4", label: "Level four", rate: "5%", amount: "₦1,250", color: "level-four", people: "286 promoters", count: 286 },
+const sections: { label: Section; icon: ComponentType<{ size?: number; strokeWidth?: number }> }[] = [
+  { label: "Overview", icon: Network },
+  { label: "Book store", icon: ShoppingBag },
+  { label: "My network", icon: UsersRound },
+  { label: "Leaderboard", icon: Trophy },
+  { label: "Resources", icon: BookOpen },
+  { label: "Payouts", icon: Wallet },
 ];
 
-const recentSales = [
-  { initials: "CO", name: "Chidinma O.", detail: "Direct referral · Digital book", date: "Today, 10:42 AM", level: "L1", amount: "+₦5,000", status: "Approved" },
-  { initials: "MA", name: "Michael A.", detail: "Team referral · Digital book", date: "Today, 9:18 AM", level: "L2", amount: "+₦2,500", status: "Pending" },
-  { initials: "TN", name: "Temi N.", detail: "Team referral · Digital book", date: "Yesterday", level: "L3", amount: "+₦1,250", status: "Approved" },
-];
-const previousMonthSales = [
-  { initials: "AO", name: "Ada O.", detail: "Direct referral · Digital book", date: "Sep 28, 2:16 PM", level: "L1", amount: "+₦5,000", status: "Approved" },
-  { initials: "BK", name: "Bola K.", detail: "Team referral · Digital book", date: "Sep 21, 11:04 AM", level: "L2", amount: "+₦2,500", status: "Approved" },
-  { initials: "TN", name: "Temi N.", detail: "Team referral · Digital book", date: "Sep 12, 3:40 PM", level: "L3", amount: "+₦1,250", status: "Approved" },
-];
-const leaderboardByPeriod = {
-  "This month": [
-    { rank: "01", initials: "AO", name: "Ada Okafor", sales: "126 books", medal: "gold" },
-    { rank: "02", initials: "JK", name: "John Kalu", sales: "98 books", medal: "silver" },
-    { rank: "03", initials: "TN", name: "Temi Nwosu", sales: "84 books", medal: "bronze" },
-    { rank: "04", initials: "BN", name: "Bola Nwosu", sales: "72 books", medal: "" },
-    { rank: "05", initials: "AM", name: "Ada Madu", sales: "64 books", medal: "" },
-    { rank: "06", initials: "JO", name: "John Obi", sales: "59 books", medal: "" },
-    { rank: "07", initials: "CO", name: "Chika Okeke", sales: "52 books", medal: "" },
-    { rank: "08", initials: "OV", name: "You · Vera", sales: "48 books", medal: "you" },
-  ],
-  "Last month": [
-    { rank: "01", initials: "JK", name: "John Kalu", sales: "112 books", medal: "gold" },
-    { rank: "02", initials: "AO", name: "Ada Okafor", sales: "94 books", medal: "silver" },
-    { rank: "03", initials: "BN", name: "Bola Nwosu", sales: "73 books", medal: "bronze" },
-    { rank: "04", initials: "AM", name: "Ada Madu", sales: "62 books", medal: "" },
-    { rank: "05", initials: "JO", name: "John Obi", sales: "58 books", medal: "" },
-    { rank: "06", initials: "CO", name: "Chika Okeke", sales: "51 books", medal: "" },
-    { rank: "07", initials: "TN", name: "Temi Nwosu", sales: "44 books", medal: "" },
-    { rank: "09", initials: "OV", name: "You · Vera", sales: "36 books", medal: "you" },
-  ],
-  "All time": [
-    { rank: "01", initials: "AO", name: "Ada Okafor", sales: "840 books", medal: "gold" },
-    { rank: "02", initials: "TN", name: "Temi Nwosu", sales: "716 books", medal: "silver" },
-    { rank: "03", initials: "JK", name: "John Kalu", sales: "602 books", medal: "bronze" },
-    { rank: "04", initials: "BN", name: "Bola Nwosu", sales: "510 books", medal: "" },
-    { rank: "05", initials: "AM", name: "Ada Madu", sales: "424 books", medal: "" },
-    { rank: "06", initials: "OV", name: "You · Vera", sales: "312 books", medal: "you" },
-  ],
-};
-const periodTotals = {
-  "This month": { earnings: "₦120,000", platformSales: "2,480" },
-  "Last month": { earnings: "₦96,000", platformSales: "2,106" },
-  "All time": { earnings: "₦240,000", platformSales: "18,420" },
-};
+function count(value: unknown) {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : 0;
+}
 
-const resources = [
-  { icon: Play, category: "START HERE", title: "Your first 7 days as a promoter", detail: "A quick welcome and setup guide", tint: "green" },
-  { icon: BookOpen, category: "PRODUCT GUIDE", title: "Inside My Family Companion", detail: "Chapters, reader questions and FAQs", tint: "peach" },
-  { icon: Sparkles, category: "PROMOTION KIT", title: "Ready-to-share social pack", detail: "Stories, captions and short videos", tint: "lilac" },
-];
+function moneyFromKobo(value: unknown) {
+  const amount = count(value) / 100;
+  return `₦${amount.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
+}
+
+function balanceTotalKobo(value: unknown): number | null {
+  if (!Array.isArray(value)) return null;
+  let found = false;
+  let total = 0;
+  const visit = (entry: unknown) => {
+    if (typeof entry === "number" && Number.isFinite(entry)) { total += entry; found = true; return; }
+    if (!entry || typeof entry !== "object") return;
+    if (Array.isArray(entry)) { entry.forEach(visit); return; }
+    for (const [key, child] of Object.entries(entry)) {
+      if (/kobo/i.test(key) && Number.isFinite(Number(child))) { total += Number(child); found = true; }
+      else if (child && typeof child === "object") visit(child);
+    }
+  };
+  value.forEach(visit);
+  return found ? total : null;
+}
 
 export default function AffiliateExperience() {
-  const referralPrice = new URLSearchParams(window.location.search).has("ref");
-  const [section, setSection] = useState<Section>(referralPrice ? "Book store" : "Overview");
-  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [section, setSection] = useState<Section>("Overview");
   const [mobileNav, setMobileNav] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [promoterInfoOpen, setPromoterInfoOpen] = useState(false);
-  const [orderDone, setOrderDone] = useState(false);
-  const [showAllSales, setShowAllSales] = useState(false);
-  const [period, setPeriod] = useState("This month");
-  const [checkoutPrice, setCheckoutPrice] = useState(referralPrice ? 25000 : 30000);
+  const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [profile, setProfile] = useState<PromoterProfile | null>(null);
+  const [dashboard, setDashboard] = useState<PromoterDashboard | null>(null);
+  const [error, setError] = useState("");
+  const [paymentError, setPaymentError] = useState("");
+  const [message, setMessage] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const session = readMfcSession();
+  const hasSession = Boolean(session?.token);
+  const paymentReturned = searchParams.has("reference") || searchParams.has("trxref");
+
+  const loadDashboard = useCallback(async (background = false) => {
+    const currentSession = readMfcSession();
+    if (!currentSession) { navigate("/advocate/login", { replace: true }); return; }
+    setError("");
+    if (background) setRefreshing(true); else setLoading(true);
+    try {
+      const [nextProfile, nextDashboard] = await Promise.all([
+        getPromoterProfile(currentSession.token),
+        getPromoterDashboard(currentSession.token),
+      ]);
+      setProfile(nextProfile);
+      setDashboard(nextDashboard);
+      setLastUpdated(new Date());
+      setMessage(paymentReturned
+        ? "Payment returned to MFC. Refresh your promoter status if the fee still shows as unpaid."
+        : "");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "We couldn’t load your MFC promoter account.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [navigate, paymentReturned]);
 
   useEffect(() => {
-    document.title = "MFC | Book Sales & Promoter Hub";
-  }, []);
+    document.title = "MFC | Promoter Hub";
+    if (!hasSession) { navigate("/advocate/login", { replace: true }); return; }
+    void loadDashboard();
+  }, [loadDashboard, navigate, hasSession]);
+
+  const referralLink = profile?.referral_code
+    ? `${window.location.origin}/landing?ref=${encodeURIComponent(profile.referral_code)}`
+    : "";
 
   const copyReferral = async () => {
+    if (!referralLink) return;
     try {
-      await navigator.clipboard.writeText("https://myfamilycompanion.org/landing?ref=OVO123");
+      await navigator.clipboard.writeText(referralLink);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      setCopied(false);
+      setPaymentError("Your browser could not copy the link. Select and copy it manually.");
     }
   };
 
-  const navItems: { label: Section; icon: typeof BookOpen }[] = [
-    { label: "Overview", icon: Network },
-    { label: "Book store", icon: ShoppingBag },
-    { label: "My network", icon: UsersRound },
-    { label: "Leaderboard", icon: Trophy },
-    { label: "Resources", icon: BookOpen },
-    { label: "Payouts", icon: Wallet },
-  ];
-  const salesForPeriod = period === "Last month" ? previousMonthSales : period === "All time" ? [...recentSales, ...previousMonthSales] : recentSales;
-  const leaderboardRows = leaderboardByPeriod[period as keyof typeof leaderboardByPeriod];
-  const totals = periodTotals[period as keyof typeof periodTotals];
+  const payEnrollment = async () => {
+    if (!session || !profile) return;
+    if (!profile.id || !profile.referral_code) {
+      setPaymentError("MFC has not assigned a promoter ID and referral code to this profile yet. Refresh your profile or contact support.");
+      return;
+    }
+    setPaying(true);
+    setPaymentError("");
+    try {
+      const checkoutUrl = await initializePromoterPayment(session.token, profile);
+      const destination = new URL(checkoutUrl, window.location.origin);
+      if (destination.protocol !== "https:" || !/(^|\.)paystack\.com$/i.test(destination.hostname)) {
+        throw new Error("MFC returned an unexpected payment destination. Contact support before continuing.");
+      }
+      window.location.assign(destination.toString());
+    } catch (requestError) {
+      setPaymentError(requestError instanceof Error ? requestError.message : "We couldn’t start Paystack checkout.");
+      setPaying(false);
+    }
+  };
 
-  return (
-    <div className="affiliate-app">
-      <aside className={`affiliate-sidebar ${mobileNav ? "open" : ""}`}>
-        <a className="affiliate-brand" href="/companion" aria-label="MFC Promoter Hub">
-          <span className="affiliate-brand-mark"><BookOpen size={18} /></span>
-          <span className="affiliate-brand-name"><b>my family</b><small>COMPANION</small></span>
-        </a>
-        <div className="hub-badge"><span /> PROMOTER HUB</div>
-        <div className="affiliate-nav-label">WORKSPACE</div>
-        <nav className="affiliate-nav" aria-label="Promoter navigation">
-          {navItems.map(({ label, icon: Icon }) => <button key={label} className={section === label ? "active" : ""} onClick={() => { setSection(label); setMobileNav(false); }}><Icon size={18} strokeWidth={1.8} /><span>{label}</span>{label === "Payouts" && <span className="nav-count">2</span>}</button>)}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-book-card"><div className="sidebar-book-cover"><span>MFC</span><i>My Family<br />Companion</i><b>OVO</b></div><div><small>YOUR FEATURED BOOK</small><strong>My Family Companion</strong><button onClick={() => setSection("Book store")}>View book <ArrowRight size={13} /></button></div></div>
-          <button className="affiliate-profile"><span className="profile-initials">OV</span><span><b>Obasi Vera</b><small>Promoter · MFC-OVO123</small></span><MoreHorizontal size={18} /></button>
-        </div>
-      </aside>
-      {mobileNav && <button className="affiliate-scrim" aria-label="Close menu" onClick={() => setMobileNav(false)} />}
+  const signOut = () => {
+    clearMfcSession();
+    navigate("/advocate/login", { replace: true });
+  };
 
-      <main className="affiliate-main">
-        <header className="affiliate-topbar">
-          <div className="topbar-left"><button className="affiliate-menu-toggle" onClick={() => setMobileNav(true)} aria-label="Open menu"><Menu size={20} /></button><div className="affiliate-breadcrumb">Promoter hub <span>/</span> <b>{section}</b></div></div>
-          <div className="affiliate-top-actions"><span className="demo-data">DEMO DATA</span><button className="help-button"><CircleHelp size={16} /><span>Help centre</span></button><button className="top-divider"><CalendarDays size={16} /><span>Oct 2026</span><ChevronDown size={13} /></button><button className="top-profile" aria-label="Open profile">OV</button></div>
-        </header>
+  const commissionKobo = dashboard ? balanceTotalKobo(dashboard.commission_balances_kobo) : null;
+  const bonusKobo = dashboard ? balanceTotalKobo(dashboard.bonus_balances_kobo) : null;
+  const displayName = session?.data.name || "Promoter";
+  const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("");
 
-        {section === "Book store" ? <BookStore referralPrice={referralPrice} onBuy={(price) => { setCheckoutPrice(price); setOrderDone(false); setCheckoutOpen(true); }} onPromote={() => setPromoterInfoOpen(true)} /> : section === "Overview" ? (
-          <div className="affiliate-content">
-            <section className="affiliate-welcome"><div><div className="affiliate-eyebrow"><span>✳</span> YOUR IMPACT, IN MOTION</div><h1>Good morning, Vera</h1><p>Every book you share puts practical family health knowledge within reach.</p></div><label className="period-select"><CalendarDays size={15} /><select value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Filter dashboard period"><option>This month</option><option>Last month</option><option>All time</option></select><ChevronDown size={14} /></label></section>
+  return <div className="affiliate-app">
+    <aside className={`affiliate-sidebar ${mobileNav ? "open" : ""}`}>
+      <Link className="affiliate-brand" to="/companion" aria-label="MFC Promoter Hub"><span className="affiliate-brand-mark"><BookOpen size={18} /></span><span className="affiliate-brand-name"><b>my family</b><small>COMPANION</small></span></Link>
+      <div className="hub-badge"><span /> PROMOTER HUB</div>
+      <div className="affiliate-nav-label">WORKSPACE</div>
+      <nav className="affiliate-nav" aria-label="Promoter navigation">
+        {sections.map(({ label, icon: Icon }) => <button key={label} className={section === label ? "active" : ""} onClick={() => { setSection(label); setMobileNav(false); }}><Icon size={18} strokeWidth={1.8} /><span>{label}</span></button>)}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="sidebar-book-card"><div className="sidebar-book-cover"><span>MFC</span><i>My Family<br />Companion</i><b>OVO</b></div><div><small>YOUR FEATURED BOOK</small><strong>My Family Companion</strong><button onClick={() => setSection("Book store")}>View book <ArrowRight size={13} /></button></div></div>
+        <div className="affiliate-profile"><span className="profile-initials">{initials}</span><span><b>{displayName}</b><small>{profile?.fee_status === "paid" ? "Verified promoter" : "Promoter account"}</small></span><button onClick={signOut} aria-label="Sign out"><LogOut size={16} /></button></div>
+      </div>
+    </aside>
+    {mobileNav && <button className="affiliate-scrim" aria-label="Close menu" onClick={() => setMobileNav(false)} />}
 
-            <section className="earnings-banner"><div className="earnings-copy"><span className="earnings-kicker"><span className="live-dot" /> YOUR PROMOTER SNAPSHOT</span><h2>Your work is making<br />a <em>real difference.</em></h2><p>Here’s how your book sales and community are growing {period.toLowerCase()}.</p><button className="earnings-link" onClick={() => setSection("Payouts")}>View earnings <ArrowRight size={15} /></button></div><div className="earnings-total"><span>TOTAL COMMISSION · {period.toUpperCase()}</span><strong>{totals.earnings}</strong><small>Pending + approved for this period</small></div><div className="banner-stamp"><span>FAMILY<br />HEALTH<br /><b>✳</b></span></div><div className="banner-scribble" aria-hidden="true">✳</div></section>
+    <main className="affiliate-main">
+      <header className="affiliate-topbar">
+        <div className="topbar-left"><button className="affiliate-menu-toggle" onClick={() => setMobileNav(true)} aria-label="Open menu"><Menu size={20} /></button><div className="affiliate-breadcrumb">Promoter hub <span>/</span> <b>{section}</b></div></div>
+        <div className="affiliate-top-actions"><span className="api-data-label">LIVE ACCOUNT</span><button className="help-button" onClick={() => setSection("Resources")}><CircleHelp size={16} /><span>Help & resources</span></button><button className="top-profile" onClick={signOut} aria-label="Sign out">{initials || "MFC"}</button></div>
+      </header>
 
-            <div className="platform-sync"><span><span className="sync-dot" /> SYNCED FROM GOAFFPRO</span><small>Updated 9:41 AM · Demo figures</small></div>
-            <section className="stats-grid" aria-label="Promoter performance">
-              <Metric icon={ShoppingBag} label="YOUR BOOK SALES" value={period === "This month" ? "48" : period === "Last month" ? "36" : "312"} change={`${period} · qualifying sales`} positive />
-              <Metric icon={ArrowUpRight} label="PLATFORM BOOK SALES" value={totals.platformSales} change={`${period} · all promoters`} positive />
-              <Metric icon={UsersRound} label="NETWORK PROMOTERS" value="440" change="12 · 38 · 104 · 286 by level" positive />
-              <Metric icon={Wallet} label="PENDING COMMISSION" value={period === "This month" ? "₦37,500" : period === "Last month" ? "₦29,000" : "₦37,500"} change="Next review · Friday" />
-              <Metric icon={BadgeCheck} label="PROMOTER RANK" value="#8" change="Level 2 · 14 sales to Level 3" />
-            </section>
-
-            <section className="affiliate-row">
-              <div className="commission-panel">
-                <div className="panel-heading"><div><span className="panel-eyebrow">HOW EARNINGS WORK</span><h2>Commission by level</h2></div><button className="panel-more" aria-label="Commission details"><MoreHorizontal size={20} /></button></div>
-                <p className="panel-description">Earn when your community buys the MFC digital book.</p>
-                <div className="level-list">{levels.map((item) => <div className="level-row" key={item.level}><div className={`level-tag ${item.color}`}>{item.level}</div><div className="level-label"><b>{item.label}</b><small>{item.people}</small></div><div className="level-rate"><b>{item.rate}</b><small>per book</small></div><div className="level-value"><b>{item.amount}</b><small>on ₦25,000 sale</small></div></div>)}</div>
-                <div className="commission-foot"><span><ShieldCheck size={15} /> Transparent, four-level structure</span><button onClick={() => setSection("Payouts")}>See commission details <ArrowRight size={14} /></button></div>
-              </div>
-              <div className="referral-panel"><div className="referral-heading"><span className="referral-icon"><Link2 size={17} /></span><button aria-label="More referral options"><MoreHorizontal size={19} /></button></div><span className="panel-eyebrow">YOUR PERSONAL REFERRAL LINK</span><h2>Share good<br />things forward.</h2><p>Customers who come through your referral link see the ₦25,000 promoter price.</p><div className="referral-link-box"><span>myfamilycompanion.org/landing?ref=OVO123</span><button onClick={copyReferral} aria-label="Copy referral link">{copied ? <Check size={15} /> : <Copy size={15} />}</button></div><div className={`copy-feedback ${copied ? "visible" : ""}`}>{copied ? "Link copied — ready to share" : "Your unique promoter link"}</div><button className="share-button" onClick={copyReferral}>{copied ? "Copied to clipboard" : "Copy my link"}<ArrowRight size={15} /></button><button className="open-store-link" onClick={() => setSection("Book store")}>Preview the customer book page <ExternalLink size={13} /></button></div>
-            </section>
-
-            <section className="insights-grid"><div className="network-analytics"><div className="panel-heading"><div><span className="panel-eyebrow">YOUR COMMUNITY AT A GLANCE</span><h2>Network by level</h2></div><span className="analytics-total">440 current</span></div><p>Current promoter count in your referral network. Counts are a live snapshot, independent of the activity filter.</p><div className="network-bars">{levels.map((level)=><div className="network-bar-row" key={level.level}><span className={`level-tag ${level.color}`}>{level.level}</span><div className="bar-track"><i style={{width:`${Math.max(8,(level.count/286)*100)}%`}} /></div><b>{level.count}</b></div>)}</div><button className="activity-link" onClick={() => setSection("My network")}>Explore your network <ArrowRight size={14}/></button></div><div className="leaderboard-panel"><div className="panel-heading"><div><span className="panel-eyebrow">A LITTLE FRIENDLY MOMENTUM</span><h2>Promoter leaderboard</h2></div><span className="trophy-icon">✦</span></div><p>Ranked by qualifying book sales · {period.toLowerCase()}</p><div className="leaderboard-list">{leaderboardRows.map((row)=><LeaderboardRow key={row.rank} {...row}/>)}</div><small className="leaderboard-note">Demo figures · source: GoAffPro · refreshed 9:41 AM. Ranking excludes refunded or ineligible sales.</small></div></section>
-
-            <section className="lower-grid"><div className="sales-panel"><div className="panel-heading"><div><span className="panel-eyebrow">{period.toUpperCase()} ACTIVITY</span><h2>Book sales</h2></div><button className="see-all" onClick={() => setShowAllSales(!showAllSales)}>{showAllSales ? "Show less" : "See all"}<ArrowRight size={14} /></button></div><div className="sales-table"><div className="sales-head"><span>CUSTOMER</span><span>REFERRAL</span><span>COMMISSION</span></div>{(showAllSales ? [...salesForPeriod, ...salesForPeriod] : salesForPeriod).map((sale, index) => <div className="sale-row" key={`${sale.name}-${index}`}><span className="customer-cell"><i className={`customer-avatar avatar-${index % 3}`}>{sale.initials}</i><span><b>{sale.name}</b><small>{sale.detail}</small></span></span><span className="referral-cell"><b className={`sale-level level-text-${sale.level.toLowerCase()}`}>{sale.level}</b><small>{sale.date}</small></span><span className="commission-cell"><b>{sale.amount}</b><small className={sale.status === "Pending" ? "pending-status" : "approved-status"}>{sale.status}</small></span></div>)}</div><button className="activity-link" onClick={() => setSection("Payouts")}>View all sales activity <ArrowRight size={14} /></button></div>
-              <div className="next-step-panel"><div className="next-step-art"><div className="next-sun" /><span className="next-book">MFC<br /><i>My Family<br />Companion</i></span><span className="next-spark">✳</span></div><div className="next-step-content"><span className="panel-eyebrow">A GOOD NEXT STEP</span><h2>Help more families<br />find their guide.</h2><p>Explore your ready-to-share sales tools and product stories.</p><button onClick={() => setSection("Resources")}>Open promoter resources <ArrowRight size={14} /></button></div></div></section>
-
-            <section className="promoter-callout"><span className="callout-icon"><Gift size={18} /></span><div><b>Know someone who'd make a great promoter?</b><p>Invite them to join the MFC Health Promoter community for a one-time ₦5,000 registration.</p></div><button onClick={copyReferral}>Share promoter invite <ArrowRight size={14} /></button><span className="callout-flower">✳</span></section>
-            <footer className="affiliate-footer"><span>© 2026 My Family Companion</span><span><ShieldCheck size={13} /> Your promoter account is protected</span><button>Promoter terms & help</button></footer>
-          </div>
-        ) : section === "My network" ? <NetworkView /> : section === "Leaderboard" ? <LeaderboardView period={period} setPeriod={setPeriod} /> : section === "Resources" ? <ResourcesView /> : <PayoutsView />}
-      </main>
-
-      {checkoutOpen && <CheckoutModal price={checkoutPrice} done={orderDone} onClose={() => setCheckoutOpen(false)} onComplete={() => setOrderDone(true)} />}
-      {promoterInfoOpen && <PromoterInfoModal onClose={() => setPromoterInfoOpen(false)} onContinue={() => { setPromoterInfoOpen(false); setSection("Overview"); }} />}
-    </div>
-  );
+      {loading ? <section className="platform-state"><span className="checkout-spinner" /><h1>Loading your promoter account</h1><p>Connecting to your MFC profile and dashboard…</p></section>
+        : error ? <section className="platform-state"><span className="checkout-eyebrow">ACCOUNT COULD NOT LOAD</span><h1>We couldn’t load your promoter data.</h1><p>{error}</p><div className="platform-state-actions"><button className="checkout-submit" onClick={() => void loadDashboard()}>Try again <ArrowRight size={16} /></button><button className="outline-action" onClick={signOut}>Sign out</button></div></section>
+          : section === "Book store" ? <BookStore referralLink={referralLink} />
+            : section === "Overview" ? <Overview
+              name={displayName} profile={profile} dashboard={dashboard} referralLink={referralLink} copied={copied}
+              message={message} error={paymentError} paying={paying} onCopy={() => void copyReferral()}
+              onPay={() => void payEnrollment()} onRefresh={() => void loadDashboard(true)} refreshing={refreshing}
+              lastUpdated={lastUpdated} onSection={setSection}
+            />
+              : section === "My network" ? <NetworkView dashboard={dashboard} />
+                : section === "Leaderboard" ? <UnavailableView icon={Trophy} title="Leaderboard data isn’t available yet." detail="The published MFC API collection currently has no leaderboard endpoint. This page will show live rankings when MFC exposes one." />
+                  : section === "Resources" ? <ResourcesView />
+                    : <PayoutsView dashboard={dashboard} commissionKobo={commissionKobo} bonusKobo={bonusKobo} />}
+    </main>
+  </div>;
 }
 
-function Metric({ icon: Icon, label, value, change, positive = false }: { icon: typeof Wallet; label: string; value: string; change: string; positive?: boolean }) {
-  return <article className="metric-card"><div className="metric-top"><span>{label}</span><i><Icon size={16} /></i></div><strong>{value}</strong><small className={positive ? "metric-positive" : ""}>{positive && <ArrowUpRight size={12} />}{change}</small></article>;
+function Overview({ name, profile, dashboard, referralLink, copied, message, error, paying, onCopy, onPay, onRefresh, refreshing, lastUpdated, onSection }: {
+  name: string; profile: PromoterProfile | null; dashboard: PromoterDashboard | null; referralLink: string; copied: boolean;
+  message: string; error: string; paying: boolean; onCopy: () => void; onPay: () => void; onRefresh: () => void;
+  refreshing: boolean; lastUpdated: Date | null; onSection: (section: Section) => void;
+}) {
+  const status = profile?.fee_status?.toLowerCase() || "unknown";
+  const canStartPayment = status === "unpaid" && Boolean(profile?.id && profile.referral_code);
+  return <div className="affiliate-content">
+    <section className="affiliate-welcome"><div><div className="affiliate-eyebrow"><span>✳</span> YOUR MFC PROMOTER ACCOUNT</div><h1>Welcome, {name.split(/\s+/)[0]}.</h1><p>Your account activity and referral profile, straight from MFC.</p></div><button className="outline-action" onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh data"}</button></section>
+    {message && <p className="access-notice" role="status">{message}</p>}
+    {status !== "paid" && <section className="enrollment-banner"><div><span className="earnings-kicker">PROMOTER REGISTRATION</span><h2>{status === "unpaid" ? "Complete your ₦5,000 registration." : "Confirm your promoter status."}</h2><p>{status === "unpaid" ? "Your account is created. Complete the one-time registration payment to activate promoter eligibility." : `Current fee status: ${profile?.fee_status || "not available"}. Refresh after any payment to sync your account.`}</p></div><button className="checkout-submit" onClick={onPay} disabled={paying || !canStartPayment}>{paying ? "Opening Paystack…" : "Pay ₦5,000 registration"}<ArrowRight size={16} /></button>{status === "unpaid" && !canStartPayment && <p className="checkout-error" role="status">MFC has not assigned your promoter ID and referral code yet. Refresh later or contact support.</p>}{error && <p className="checkout-error" role="alert">{error}</p>}</section>}
+    {status === "paid" && <section className="account-status"><BadgeCheck size={18} /><span><b>Promoter fee confirmed</b><small>{profile?.commission_eligible ? "Your account is eligible for commissions." : "Your account is active; MFC will confirm commission eligibility based on program rules."}</small></span><button onClick={onRefresh} disabled={refreshing}>{refreshing ? "Refreshing…" : "Sync status"}</button></section>}
+    <div className="platform-sync"><span><span className="sync-dot" /> CONNECTED TO MFC API</span><small>{lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Waiting for account data"}</small></div>
+    <section className="stats-grid" aria-label="MFC promoter dashboard metrics">
+      <Metric icon={UsersRound} label="DIRECT REFERRALS" value={count(dashboard?.direct_referrals).toLocaleString()} detail="Promoters referred directly to you" />
+      <Metric icon={Network} label="TEAM PROMOTERS" value={count(dashboard?.team_promoters).toLocaleString()} detail="Promoters in your team" />
+      <Metric icon={ShoppingBag} label="PAID DIRECT BOOKS" value={count(dashboard?.paid_direct_book_purchases).toLocaleString()} detail={moneyFromKobo(dashboard?.paid_direct_sales_kobo)} />
+      <Metric icon={BookOpen} label="PAID TEAM BOOKS" value={count(dashboard?.paid_team_book_purchases).toLocaleString()} detail={moneyFromKobo(dashboard?.paid_team_sales_kobo)} />
+    </section>
+    <section className="affiliate-row">
+      <div className="commission-panel"><div className="panel-heading"><div><span className="panel-eyebrow">PROMOTER PROFILE</span><h2>Your account status</h2></div><BadgeCheck size={21} /></div><div className="profile-data-list"><div><span>Registration fee</span><b>{profile?.fee_status || "Unavailable"}</b></div><div><span>KYC status</span><b>{profile?.kyc_status || "Unavailable"}</b></div><div><span>Commission eligibility</span><b>{profile?.commission_eligible ? "Eligible" : "Not eligible yet"}</b></div><div><span>Referral code</span><b>{profile?.referral_code || "Not assigned"}</b></div></div><button className="activity-link" onClick={() => onSection("Payouts")}>View available balances <ArrowRight size={14} /></button></div>
+      <div className="referral-panel"><div className="referral-heading"><span className="referral-icon"><Link2 size={17} /></span></div><span className="panel-eyebrow">YOUR PERSONAL REFERRAL LINK</span><h2>Share good<br />things forward.</h2><p>Families who visit using this link can access the MFC book offer connected to your referral.</p><div className="referral-link-box"><span>{referralLink || "Your referral link appears after MFC assigns a code."}</span>{referralLink && <button onClick={onCopy} aria-label="Copy referral link">{copied ? <Check size={15} /> : <Copy size={15} />}</button>}</div><div className={`copy-feedback ${copied ? "visible" : ""}`}>{copied ? "Link copied — ready to share" : "Your unique MFC promoter link"}</div></div>
+    </section>
+    <section className="insights-grid"><div className="network-analytics"><div className="panel-heading"><div><span className="panel-eyebrow">YOUR COMMUNITY</span><h2>Network snapshot</h2></div><span className="analytics-total">{count(dashboard?.team_promoters).toLocaleString()} team</span></div><p>MFC currently reports the number of team promoters. A member directory or level breakdown is not included in the published dashboard response.</p><button className="activity-link" onClick={() => onSection("My network")}>View network data <ArrowRight size={14} /></button></div><div className="leaderboard-panel"><div className="panel-heading"><div><span className="panel-eyebrow">PROMOTER RECOGNITION</span><h2>Leaderboard</h2></div><Trophy size={20} /></div><p>Rankings are not part of the published MFC dashboard API yet.</p><button className="activity-link" onClick={() => onSection("Leaderboard")}>View leaderboard status <ArrowRight size={14} /></button></div></section>
+    <section className="promoter-callout"><span className="callout-icon"><Gift size={18} /></span><div><b>Share the MFC book with your community</b><p>Use your personal referral link so MFC can associate eligible book purchases with your account.</p></div><button onClick={() => onSection("Resources")}>Open resources <ArrowRight size={14} /></button></section>
+  </div>;
 }
 
-function LeaderboardRow({ rank, initials, name, sales, medal }: { rank: string; initials: string; name: string; sales: string; medal: string }) {
-  return <div className={`leaderboard-row ${medal === "you" ? "your-rank" : ""}`}><span className={`rank-number ${medal}`}>{rank}</span><span className={`leader-avatar ${medal}`}>{initials}</span><b>{name}</b><small>{sales}</small></div>;
+function Metric({ icon: Icon, label, value, detail }: { icon: ComponentType<{ size?: number }>; label: string; value: string; detail: string }) {
+  return <article className="metric-card"><div className="metric-top"><span>{label}</span><i><Icon size={16} /></i></div><strong>{value}</strong><small>{detail}</small></article>;
 }
 
-function BookStore({ onBuy, onPromote, referralPrice }: { onBuy: (price: number) => void; onPromote: () => void; referralPrice: boolean }) {
-  const price = referralPrice ? 25000 : 30000;
-  return <div className="store-content"><div className="store-breadcrumb">MFC <span>/</span> The book</div><section className="store-hero"><div className="store-copy"><span className="store-kicker"><span /> A PRACTICAL GUIDE FOR REAL FAMILY LIFE</span><h1>Knowledge for<br />the <em>whole journey.</em></h1><p>From choosing a partner with health in mind to caring for your baby and yourself after birth — find clear, relatable guidance for every chapter of family life.</p><div className={`store-price ${referralPrice ? "referral-price" : ""}`}>{referralPrice && <span className="promoter-price-label">PROMOTER LINK PRICE</span>}<strong>₦{price.toLocaleString("en-NG")}</strong>{referralPrice && <del>₦30,000</del>}<small>one-time purchase · digital edition</small></div><button className="store-buy-button" onClick={() => onBuy(price)}>Get the digital book <ArrowRight size={17} /></button><small className="store-delivery"><ShieldCheck size={14} /> Secure checkout · Delivered digitally</small></div><div className="book-scene"><div className="book-orbit orbit-a" /><div className="book-orbit orbit-b" /><div className="book-cover"><div className="cover-top">A FAMILY HEALTH GUIDE</div><div className="cover-leaves">❋</div><div className="cover-title">MY FAMILY<br /><b>COMPANION</b></div><div className="cover-bottom">DR. OVO</div></div><div className="book-shadow" /><div className="book-scene-note">A trusted voice through<br />every stage of family life</div></div></section>
-    <section className="book-details"><div className="book-includes"><span className="panel-eyebrow">A BOOK TO KEEP CLOSE</span><h2>Understand more.<br />Feel more prepared.</h2><p>Story-led health information, explained in everyday language for families and the people who care for them.</p><div className="include-list"><span><Check size={15} /> 21 chapters across six life stages</span><span><Check size={15} /> Pregnancy, newborn and infant care</span><span><Check size={15} /> Postpartum wellbeing and family support</span><span><Check size={15} /> Digital access after purchase</span></div></div><div className="book-stages">{["Before marriage", "Pregnancy", "Birth to six weeks", "Baby & infant", "After delivery", "A word to your partner"].map((label, i) => <div key={label}><i>0{i + 1}</i><span>{label}</span><ArrowRight size={14} /></div>)}</div></section>
-    <section className="store-affiliate-card"><span className="affiliate-gift"><Gift size={20} /></span><div><span className="panel-eyebrow">SHARE THE KNOWLEDGE</span><h3>Want to help more families find this book?</h3><p>Join the MFC Health Promoter Program. Get a unique referral link and earn commissions on qualifying sales.</p></div><button onClick={onPromote}>Explore the promoter program <ArrowRight size={15} /></button></section><footer className="store-footer">My Family Companion <span>·</span> A clearer start for every family</footer></div>;
+function BookStore({ referralLink }: { referralLink: string }) {
+  return <div className="store-content"><div className="store-breadcrumb">MFC <span>/</span> The book</div><section className="store-hero"><div className="store-copy"><span className="store-kicker"><span /> A PRACTICAL GUIDE FOR REAL FAMILY LIFE</span><h1>Knowledge for<br />the <em>whole journey.</em></h1><p>From choosing a partner with health in mind to caring for your baby and yourself after birth — find clear, relatable guidance for every chapter of family life.</p><div className="store-price"><strong>₦30,000</strong><small>direct MFC price · one-time purchase</small></div><Link className="store-buy-button" to="/checkout?product=book">Get the book <ArrowRight size={17} /></Link><small className="store-delivery">Referral purchases are ₦25,000 where eligible.</small></div><div className="book-scene"><div className="book-orbit orbit-a" /><div className="book-orbit orbit-b" /><div className="book-render"><span>MFC</span><i>My Family<br />Companion</i><b>From Singlehood<br />to Parenthood</b><small>DR. OVO</small></div></div></section><section className="store-affiliate-card"><span className="affiliate-gift"><Gift size={20} /></span><div><span className="panel-eyebrow">YOUR REFERRAL LINK</span><h3>Help families find this guide.</h3><p>Share your personal referral link to connect eligible purchases to your MFC profile.</p>{referralLink && <code>{referralLink}</code>}</div>{referralLink && <button onClick={() => void navigator.clipboard.writeText(referralLink)}>Copy my link <Copy size={15} /></button>}</section><footer className="store-footer">My Family Companion <span>·</span> A clearer start for every family</footer></div>;
 }
 
-function NetworkView() {
-  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">YOUR COMMUNITY</span><h1>My network</h1><p>See the community growing around the book and your referral link.</p></div><button className="outline-action"><UsersRound size={15} /> Invite a promoter</button></div><div className="network-summary"><div><span>COMMUNITY PROMOTERS</span><b>440</b><small>Across four referral levels</small></div><div className="network-chart"><span style={{height:"24%"}} /><span style={{height:"36%"}} /><span style={{height:"55%"}} /><span style={{height:"88%"}} /></div><div className="network-level-list">{levels.map((level) => <div key={level.level}><i className={`level-tag ${level.color}`}>{level.level}</i><span>{level.label}</span><b>{level.count}</b></div>)}</div></div><div className="network-table-panel"><div className="panel-heading"><div><span className="panel-eyebrow">PROMOTER DIRECTORY</span><h2>People in your network</h2></div><label className="network-search"><Search size={15} /><input placeholder="Search promoters" /></label></div><div className="network-table"><div><span>PROMOTER</span><span>LEVEL</span><span>BOOK SALES</span><span>JOINED</span></div>{[["JO","John O.","L1","14","Oct 02, 2026"],["AM","Ada M.","L1","9","Sep 28, 2026"],["BK","Bola K.","L2","5","Sep 19, 2026"],["TN","Tunde N.","L3","3","Sep 14, 2026"]].map((row) => <div className="network-person" key={row[1]}><span className="customer-cell"><i className="customer-avatar avatar-1">{row[0]}</i><b>{row[1]}</b></span><span><b className={`sale-level level-text-${row[2].toLowerCase()}`}>{row[2]}</b></span><span>{row[3]}</span><span>{row[4]}</span></div>)}</div></div><p className="network-note"><ShieldCheck size={15} /> Sponsor relationships are assigned when a promoter registers and cannot be changed by the promoter. Contact MFC support for an admin-approved correction.</p></div>;
+function NetworkView({ dashboard }: { dashboard: PromoterDashboard | null }) {
+  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">YOUR COMMUNITY</span><h1>My network</h1><p>Verified network totals returned by the MFC promoter dashboard.</p></div></div><section className="platform-state compact"><UsersRound size={22} /><h2>{count(dashboard?.team_promoters).toLocaleString()} team promoters</h2><p>The published API returns a total count only; it does not include promoter names, referral levels, or individual sales. No sample member data is shown here.</p></section><p className="network-note"><BadgeCheck size={15} /> Sponsor relationships are managed by MFC and aren’t editable from this dashboard.</p></div>;
 }
 
-function LeaderboardView({ period, setPeriod }: { period: string; setPeriod: (value: string) => void }) {
-  const rows = leaderboardByPeriod[period as keyof typeof leaderboardByPeriod];
-  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">PROMOTER RECOGNITION</span><h1>Leaderboard</h1><p>See how promoters rank by qualifying book sales for the selected period.</p></div><label className="period-select"><CalendarDays size={15}/><select value={period} onChange={(event)=>setPeriod(event.target.value)} aria-label="Filter leaderboard period"><option>This month</option><option>Last month</option><option>All time</option></select><ChevronDown size={14}/></label></div><section className="leaderboard-full-panel"><div className="leaderboard-full-head"><span>RANK</span><span>PROMOTER</span><span>QUALIFYING BOOK SALES</span></div>{rows.map((row)=><div className={`leaderboard-full-row ${row.medal === "you" ? "your-rank" : ""}`} key={row.rank}><span className={`rank-number ${row.medal}`}>{row.rank}</span><span className="leaderboard-full-person"><i className={`leader-avatar ${row.medal}`}>{row.initials}</i><b>{row.name}</b>{row.medal === "you" && <small>YOUR POSITION</small>}</span><strong>{row.sales}</strong></div>)}<p className="leaderboard-note">Demo figures · source: GoAffPro · refreshed 9:41 AM. Rankings use eligible sales after refund and cancellation checks; production rules and privacy settings require MFC approval.</p></section></div>;
+function UnavailableView({ icon: Icon, title, detail }: { icon: ComponentType<{ size?: number }>; title: string; detail: string }) {
+  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">LIVE DATA STATUS</span><h1>Leaderboard</h1><p>Promoter rankings and qualifying sales.</p></div></div><section className="platform-state compact"><Icon size={24} /><h2>{title}</h2><p>{detail}</p></section></div>;
+}
+
+function PayoutsView({ dashboard, commissionKobo, bonusKobo }: { dashboard: PromoterDashboard | null; commissionKobo: number | null; bonusKobo: number | null }) {
+  const commissionCount = dashboard?.commission_balances_kobo?.length ?? 0;
+  const bonusCount = dashboard?.bonus_balances_kobo?.length ?? 0;
+  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">MFC ACCOUNT BALANCES</span><h1>Earnings & balances</h1><p>Current promoter balances returned by the MFC dashboard endpoint.</p></div></div><div className="payout-summary live-payout-summary"><div><span>COMMISSION BALANCE</span><b>{commissionKobo === null ? "Not provided" : moneyFromKobo(commissionKobo)}</b><small>{commissionCount} balance record{commissionCount === 1 ? "" : "s"}</small></div><div><span>BONUS BALANCE</span><b>{bonusKobo === null ? "Not provided" : moneyFromKobo(bonusKobo)}</b><small>{bonusCount} balance record{bonusCount === 1 ? "" : "s"}</small></div></div><section className="platform-state compact"><Wallet size={22} /><h2>Detailed payout history isn’t in this API response.</h2><p>The current collection returns balance arrays but does not document payout requests, withdrawal settings, period filters, or a transaction ledger. Ask MFC for those endpoints before presenting those actions as available.</p></section></div>;
 }
 
 function ResourcesView() {
-  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">TOOLS FOR YOUR NEXT STEP</span><h1>Promoter resources</h1><p>Helpful, ready-to-share materials to help you talk about the book with confidence.</p></div><button className="outline-action"><Search size={15} /> Search resources</button></div><div className="resource-feature"><div className="resource-feature-art"><div className="resource-sun" /><span>SHARE<br />WITH<br /><b>CARE</b></span><i>✳</i></div><div><span className="panel-eyebrow">YOUR PROMOTER TOOLKIT</span><h2>Good conversations<br />start with good tools.</h2><p>Use these resources to explain what's inside MFC and help families decide if the book is right for them.</p><button className="share-button">Browse all resources <ArrowRight size={15} /></button></div></div><div className="resource-grid">{resources.map(({icon:Icon,category,title,detail,tint})=><article className="resource-card" key={title}><span className={`resource-icon ${tint}`}><Icon size={19}/></span><span className="panel-eyebrow">{category}</span><h3>{title}</h3><p>{detail}</p><button>Open resource <ArrowRight size={14}/></button></article>)}</div><section className="share-documents"><span className="panel-eyebrow">MFC PRODUCT DOCUMENTS</span><h2>Share the product plan</h2><p>Open the designed documents to review, print, or save as PDF for collaborators.</p><div><a href="/docs/mfc-frontend-prd.html">Open frontend PRD <ArrowRight size={14}/></a><a href="/docs/mfc-frontend-design-guide.html">Open design guide <ArrowRight size={14}/></a></div></section><div className="resource-tip"><Sparkles size={17}/><span><b>Keep it human.</b> Share your experience and accurate book details. Avoid making medical promises or income guarantees.</span></div></div>;
-}
-
-function PayoutsView() {
-  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">YOUR COMMISSION ACTIVITY</span><h1>Earnings & payouts</h1><p>Understand how book sales turn into commission and track approved payments.</p></div><button className="period-button"><CalendarDays size={15}/> This month <ChevronDown size={14}/></button></div><div className="payout-summary"><div><span>APPROVED COMMISSION</span><b>₦82,500</b><small>Ready for next payout cycle</small></div><div><span>PENDING COMMISSION</span><b>₦37,500</b><small>Being reviewed · Friday</small></div><div><span>TOTAL PAID</span><b>₦240,000</b><small>All time</small></div><div className="payout-action"><Wallet size={22}/><button>View payout settings <ArrowRight size={14}/></button></div></div><div className="commission-breakdown"><div className="panel-heading"><div><span className="panel-eyebrow">TRANSPARENT BY DESIGN</span><h2>What one book sale can generate</h2></div><span className="book-price-tag">₦25,000 DIGITAL BOOK</span></div><div className="commission-calculation">{levels.map((level,i)=><div key={level.level}><span className={`level-tag ${level.color}`}>{level.level}</span><span>{level.label}</span><b>{level.rate}</b><strong>{level.amount}</strong><small>{i===0?"Your direct sale":"When a sale happens in this level"}</small></div>)}</div><div className="commission-total"><span>Maximum commission distributed across four levels</span><b>₦10,000 <small>· MFC retains ₦15,000 before payment costs and operating expenses</small></b></div><p className="payout-disclaimer">Commissions shown are illustrative and subject to eligible sales, refunds, weekly review, and the approved MFC promoter terms. Leadership rewards are calculated separately.</p></div><div className="payout-footer-note"><ShieldCheck size={17}/><span><b>Weekly review, clear records.</b> Commission runs include level breakdowns, refunds/adjustments, and an admin approval checkpoint before payout.</span></div></div>;
-}
-
-function CheckoutModal({ price, done, onClose, onComplete }: { price: number; done: boolean; onClose: () => void; onComplete: () => void }) {
-  const amount = `₦${price.toLocaleString("en-NG")}`;
-  return <div className="checkout-overlay" role="presentation" onClick={onClose}><section className="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title" onClick={(event) => event.stopPropagation()}><button className="checkout-close" onClick={onClose} aria-label="Close checkout"><X size={18}/></button>{done ? <div className="checkout-success"><span><Check size={24}/></span><h2>You're one step closer.</h2><p>This demo stops before payment. In the live flow, secure checkout takes over and Selar delivers the digital book after payment.</p><button className="share-button" onClick={onClose}>Back to the book page <ArrowRight size={15}/></button></div> : <><span className="panel-eyebrow">SECURE DIGITAL CHECKOUT</span><h2 id="checkout-title">Get My Family Companion</h2><p className="checkout-description">A practical guide for every stage of family life.</p><div className="checkout-line"><div className="mini-book">MFC</div><span><b>My Family Companion</b><small>Digital edition · instant delivery</small></span><strong>{amount}</strong></div><div className="checkout-total"><span>Total</span><b>{amount}</b></div><button className="checkout-pay" onClick={onComplete}>Continue to secure payment <ArrowRight size={16}/></button><small className="checkout-note"><ShieldCheck size={13}/> Payment processed securely. Digital delivery by Selar.</small></>}</section></div>;
-}
-
-function PromoterInfoModal({ onClose, onContinue }: { onClose: () => void; onContinue: () => void }) {
-  return <div className="checkout-overlay" role="presentation" onClick={onClose}><section className="checkout-modal promoter-info-modal" role="dialog" aria-modal="true" aria-labelledby="promoter-info-title" onClick={(event) => event.stopPropagation()}><button className="checkout-close" onClick={onClose} aria-label="Close program details"><X size={18}/></button><span className="panel-eyebrow">FAMILY HEALTH PROMOTER PROGRAM</span><h2 id="promoter-info-title">Share the book. Grow the reach.</h2><p className="checkout-description">A one-time ₦5,000 registration gives you access to the MFC promoter program. It does not include the book.</p><div className="promoter-benefits"><span><Check size={14}/> Official promoter status and unique ID</span><span><Check size={14}/> Personal referral link and sales dashboard</span><span><Check size={14}/> Training, scripts, posters and videos</span><span><Check size={14}/> Four-level commission reporting</span></div><div className="program-rate-row">{levels.map((level)=><div key={level.level}><b>{level.level} · {level.rate}</b><span>{level.amount}</span></div>)}</div><p className="program-disclosure">Commission examples are based on an eligible ₦25,000 promoter-referral book sale. Earnings are not guaranteed.</p><button className="checkout-pay" onClick={onContinue}>Preview promoter dashboard <ArrowRight size={16}/></button><small className="checkout-note"><ShieldCheck size={13}/> Book: ₦30,000 normally or ₦25,000 through a promoter link.</small></section></div>;
+  return <div className="workspace-content"><div className="workspace-heading"><div><span className="panel-eyebrow">TOOLS FOR YOUR NEXT STEP</span><h1>Promoter resources</h1><p>Helpful materials to explain what the book offers and share it responsibly.</p></div></div><div className="resource-grid"><article className="resource-card"><span className="resource-icon green"><BookOpen size={19} /></span><span className="panel-eyebrow">PRODUCT PLAN</span><h3>MFC frontend PRD</h3><p>Review the frontend scope and customer journey.</p><a href="/docs/mfc-frontend-prd.html">Open document <ArrowRight size={14} /></a></article><article className="resource-card"><span className="resource-icon peach"><BookOpen size={19} /></span><span className="panel-eyebrow">DESIGN GUIDE</span><h3>MFC design guide</h3><p>Review the product visual system and interface patterns.</p><a href="/docs/mfc-frontend-design-guide.html">Open document <ArrowRight size={14} /></a></article><article className="resource-card"><span className="resource-icon lilac"><ExternalLink size={19} /></span><span className="panel-eyebrow">CUSTOMER PAGE</span><h3>Share the book page</h3><p>Families can learn about the book and its price.</p><Link to="/landing">Open MFC landing page <ArrowRight size={14} /></Link></article></div><div className="resource-tip"><BadgeCheck size={17} /><span><b>Keep it accurate.</b> Share approved details and avoid medical promises or income guarantees.</span></div></div>;
 }

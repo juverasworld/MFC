@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import bookPhoto from "../assets/WhatsApp Image 2025-07-09 at 08.47.50_9462555c.jpg";
 import { phoneCountries } from "../data/phoneCountries";
 import { paymentApiUrl, requestJson } from "../lib/api";
@@ -9,7 +9,6 @@ import "./CheckoutPage.css";
 
 type Product = "book" | "promoter";
 type PaymentState = "idle" | "loading" | "verifying" | "success" | "error";
-type AdvocateSession = { token: string; name?: string; email?: string; phone?: string };
 const offers = {
   book: { title: "My Family Companion", detail: "Book purchase", amount: paymentAmountNgn("book"), button: "Continue to secure payment" },
   promoter: { title: "MFC Health Advocate", detail: "One-time program registration", amount: paymentAmountNgn("promoter"), button: "Continue to secure payment" },
@@ -18,27 +17,17 @@ const offers = {
 type PaymentVerification = { success: boolean; product?: Product; error?: string };
 type PaymentInitialization = { authorizationUrl: string; reference: string };
 
-function readAdvocateSession(): AdvocateSession | null {
-  try {
-    const session = JSON.parse(sessionStorage.getItem("mfc_advocate_session") || "null");
-    return session?.token ? session as AdvocateSession : null;
-  } catch {
-    return null;
-  }
-}
-
 export default function CheckoutPage() {
   const [searchParams] = useSearchParams();
   const product: Product = searchParams.get("product") === "promoter" ? "promoter" : "book";
   const referralId = searchParams.get("ref")?.trim() || "";
-  const advocateSession = product === "promoter" ? readAdvocateSession() : null;
   const offer = product === "book" && referralId ? { ...offers.book, amount: paymentAmountNgn("book", true), detail: "MFC advocate referral price" } : offers[product];
   const reference = searchParams.get("reference") || searchParams.get("trxref");
   const [paymentState, setPaymentState] = useState<PaymentState>(reference ? "verifying" : "idle");
   const [confirmedProduct, setConfirmedProduct] = useState<Product | null>(null);
   const [message, setMessage] = useState("");
   const [countryCode, setCountryCode] = useState("NG");
-  const [form, setForm] = useState(() => ({ name: product === "promoter" ? advocateSession?.name || "" : "", email: product === "promoter" ? advocateSession?.email || "" : "", phone: product === "promoter" ? advocateSession?.phone || "" : "", city: "", referralCode: product === "promoter" ? referralId : "" }));
+  const [form, setForm] = useState(() => ({ name: "", email: "", phone: "", city: "", referralCode: "" }));
   const isPromoter = (paymentState === "success" && confirmedProduct ? confirmedProduct : product) === "promoter";
   const selectedCountry = phoneCountries.find((country) => country.cca2 === countryCode) ?? phoneCountries[0];
 
@@ -94,6 +83,12 @@ export default function CheckoutPage() {
       setPaymentState("error");
     }
   };
+
+  if (product === "promoter") {
+    const paymentReference = searchParams.get("reference") || searchParams.get("trxref");
+    if (paymentReference) return <Navigate replace to={`/AffiliateExperience?${searchParams.toString()}`} />;
+    return <Navigate replace to={`/advocate/join${referralId ? `?ref=${encodeURIComponent(referralId)}` : ""}`} />;
+  }
 
   return (
     <main className="mfc-checkout">

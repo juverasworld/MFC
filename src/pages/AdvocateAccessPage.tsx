@@ -1,112 +1,177 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { phoneCountries } from "../data/phoneCountries";
-import { mfcApiUrl, requestJson } from "../lib/api";
+import {
+  enrollPromoter,
+  loginMfcUser,
+  registerMfcUser,
+  requestPasswordReset,
+  resendVerification,
+  resetMfcPassword,
+  saveMfcSession,
+} from "../lib/mfcPlatform";
 import "./AdvocateAccessPage.css";
+import "./PlatformIntegration.css";
 
-type Mode = "join" | "login";
-type AuthResponse = {
-  token?: string;
-  data?: { name?: string; email?: string; phone_no?: string };
-};
+type Mode = "join" | "login" | "forgot" | "reset";
+const familyPhoto = "https://img.magnific.com/free-photo/medium-shot-mother-holding-baby_23-2149531360.jpg";
+const familyPhotoCredit = "https://www.freepik.com/free-photo/medium-shot-mother-holding-baby_29451375.htm";
+const familyJourneyPhoto = "https://img.magnific.com/free-photo/low-angle-woman-holding-cute-baby_23-2149531354.jpg";
+const familyJourneyCredit = "https://www.freepik.com/free-photo/low-angle-woman-holding-cute-baby_29451356.htm";
 
 export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
   const isJoin = mode === "join";
+  const isLogin = mode === "login";
+  const isForgot = mode === "forgot";
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const sponsorCode = searchParams.get("ref")?.trim() || "";
-  const paymentReference = searchParams.get("payment_reference")?.trim() || "";
-  const hasVerifiedPayment = Boolean(paymentReference && sessionStorage.getItem("mfc_advocate_paid_reference") === paymentReference);
-  const [pendingDetails] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem("mfc_promoter_pending") || "{}") as { name?: string; email?: string; phone?: string; countryCode?: string }; }
-    catch { return {}; }
-  });
-  const [countryCode, setCountryCode] = useState(pendingDetails.countryCode || "NG");
-  const [form, setForm] = useState({ name: pendingDetails.name || "", email: pendingDetails.email || "", phone: pendingDetails.phone || "", password: "", passwordConfirmation: "" });
+  const resetToken = searchParams.get("token")?.trim() || "";
+  const [countryCode, setCountryCode] = useState("NG");
+  const [form, setForm] = useState({ name: "", email: searchParams.get("email") || "", phone: "", password: "", passwordConfirmation: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
   const [completed, setCompleted] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const selectedCountry = useMemo(() => phoneCountries.find((country) => country.cca2 === countryCode) ?? phoneCountries[0], [countryCode]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    if (isJoin && form.password !== form.passwordConfirmation) {
+    setNotice("");
+    if ((isJoin || mode === "reset") && form.password !== form.passwordConfirmation) {
       setError("Your passwords don’t match.");
       return;
     }
-    if (pendingDetails.email && form.email.trim().toLowerCase() !== pendingDetails.email.trim().toLowerCase()) {
-      setError("Use the same email address you used for Paystack so MFC can match your payment.");
-      return;
-    }
-    const dialDigits = selectedCountry.dialCode.replace(/\D/g, "");
-    let phoneDigits = form.phone.replace(/\D/g, "");
-    if (phoneDigits.startsWith(dialDigits)) phoneDigits = phoneDigits.slice(dialDigits.length);
-    phoneDigits = phoneDigits.replace(/^0+/, "");
-    const phone = `${selectedCountry.dialCode}${phoneDigits}`;
 
     setBusy(true);
+    let registeredTokenForRetry = verificationToken;
     try {
-      const data = await requestJson<AuthResponse>(mfcApiUrl(`/auth/${isJoin ? "register" : "login"}`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(isJoin
-          ? { name: form.name.trim(), email: form.email.trim(), phone_no: phone, password: form.password, password_confirmation: form.passwordConfirmation }
-          : { email: form.email.trim(), password: form.password }),
-      });
-      if (typeof data.token !== "string" || !data.token) throw new Error("MFC did not return an account session. Please contact support.");
-      const account = data.data || {};
-      sessionStorage.setItem("mfc_advocate_session", JSON.stringify({
-        token: data.token,
-        name: account.name || form.name.trim(),
-        email: account.email || form.email.trim(),
-        phone: account.phone_no || (isJoin ? phone : pendingDetails.phone || ""),
-      }));
-      if (!isJoin) {
-        navigate("/AffiliateExperience", { replace: true });
-      } else if (hasVerifiedPayment) {
+      if (isJoin) {
+        const dialDigits = selectedCountry.dialCode.replace(/\D/g, "");
+        let phoneDigits = form.phone.replace(/\D/g, "");
+        if (phoneDigits.startsWith(dialDigits)) phoneDigits = phoneDigits.slice(dialDigits.length);
+        phoneDigits = phoneDigits.replace(/^0+/, "");
+        const credentials = {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone_no: `${selectedCountry.dialCode}${phoneDigits}`,
+          password: form.password,
+          password_confirmation: form.passwordConfirmation,
+        };
+        let token = verificationToken;
+        if (!token) {
+          const registered = await registerMfcUser(credentials);
+          if (!registered.token) throw new Error("MFC created no sign-in session. Please contact support before continuing.");
+          token = registered.token;
+          registeredTokenForRetry = token;
+          setVerificationToken(token);
+        }
+        const enrollment = await enrollPromoter(credentials, token);
+        setNotice(enrollment.message || "Your promoter registration was received. Check your email to verify your address before signing in.");
         setCompleted(true);
+      } else if (isLogin) {
+        const session = await loginMfcUser(form.email.trim(), form.password);
+        if (!session.token || !session.data) throw new Error("MFC returned an incomplete sign-in response.");
+        saveMfcSession(session);
+        navigate("/AffiliateExperience", { replace: true });
+      } else if (isForgot) {
+        const response = await requestPasswordReset(form.email.trim());
+        setNotice(response.message || "If an account exists for this email address, a password reset link has been sent.");
       } else {
-        const query = new URLSearchParams({ product: "promoter" });
-        if (sponsorCode) query.set("ref", sponsorCode);
-        navigate(`/checkout?${query.toString()}`, { replace: true });
+        if (!resetToken) throw new Error("This reset link is missing its token. Request a new password reset email.");
+        const response = await resetMfcPassword({
+          token: resetToken,
+          email: form.email.trim(),
+          password: form.password,
+          password_confirmation: form.passwordConfirmation,
+        });
+        setNotice(response.message || "Your password has been updated. You can sign in now.");
+        setCompleted(true);
       }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "We couldn’t reach MFC. Please try again.");
+      if (isJoin && registeredTokenForRetry) {
+        setVerificationToken(registeredTokenForRetry);
+        setNotice("Your account is created, but promoter enrollment did not finish. Submit again to retry enrollment.");
+      }
     } finally {
       setBusy(false);
     }
   };
 
-  if (isJoin && !hasVerifiedPayment) return <Navigate to="/checkout?product=promoter" replace />;
+  const resend = async () => {
+    if (!verificationToken) return;
+    setResending(true);
+    setError("");
+    try {
+      const response = await resendVerification(verificationToken);
+      setNotice(response.message || "A new verification link has been sent.");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "We couldn’t resend the verification email.");
+    } finally {
+      setResending(false);
+    }
+  };
 
-  if (completed) return <main className="advocate-access">
-    <header className="access-header"><Link to="/landing" className="checkout-brand"><span className="checkout-mark">MFC</span><span><b>My Family Companion</b><small>HEALTH ADVOCATE PROGRAM</small></span></Link><span>STEP 2 OF 2 <i>·</i> ACCOUNT</span></header>
-    <section className="access-card access-complete"><span className="checkout-success-icon">✓</span><span className="checkout-eyebrow">ACCOUNT {isJoin ? "CREATED" : "SIGNED IN"}</span><h1>You’re almost ready, {form.name.split(" ")[0] || "advocate"}.</h1><p className="access-intro">Your ₦5,000 payment is confirmed and your MFC account is ready. MFC will finish setting up advocate access. Keep this payment reference if you need support.</p><div className="access-reference"><span>PAYMENT REFERENCE</span><b>{paymentReference}</b></div><Link className="checkout-submit" to="/AffiliateExperience">Open promoter hub <span aria-hidden="true">→</span></Link></section>
-    <footer className="access-footer">My Family Companion <span>·</span> Clear health knowledge for every family</footer>
-  </main>;
+  const title = isJoin ? "Join the MFC promoter community." : isLogin ? "Sign in to your account." : isForgot ? "Reset your password." : "Choose a new password.";
+  const eyebrow = isJoin ? "PROMOTER REGISTRATION · STEP 1 OF 2" : isLogin ? "WELCOME BACK" : "ACCOUNT ACCESS";
 
   return <main className="advocate-access">
-    <header className="access-header"><Link to="/landing" className="checkout-brand"><span className="checkout-mark">MFC</span><span><b>My Family Companion</b><small>HEALTH ADVOCATE PROGRAM</small></span></Link><span>STEP 2 OF 2 <i>·</i> ACCOUNT</span></header>
+    <header className="access-header"><Link to="/landing" className="checkout-brand"><span className="checkout-mark">MFC</span><span><b>My Family Companion</b><small>HEALTH ADVOCATE PROGRAM</small></span></Link><span>{eyebrow}</span></header>
+    <div className="access-layout">
+    <aside className="access-visual" aria-label="Family health learning">
+      <img src={familyPhoto} alt="A mother holding her baby in a calm, bright home" fetchPriority="high" />
+      <img className="access-visual-inset" src={familyJourneyPhoto} alt="" loading="lazy" />
+      <div className="access-visual-shade" />
+      <div className="access-visual-copy"><span>MY FAMILY COMPANION</span><h2>Clear guidance for the moments that matter.</h2><p>Learn, share and support families with confidence.</p></div>
+      <div className="access-photo-credits"><a href={familyPhotoCredit} target="_blank" rel="noreferrer">Photo by Freepik</a><a href={familyJourneyCredit} target="_blank" rel="noreferrer">Second photo by Freepik</a></div>
+    </aside>
     <section className="access-card">
       <Link to="/landing" className="access-back">← &nbsp;Back to MFC</Link>
-      <span className="checkout-eyebrow">{isJoin ? "START YOUR ADVOCATE JOURNEY" : "WELCOME BACK"}</span>
-      <h1>{isJoin ? "Create your MFC account." : "Sign in to continue."}</h1>
-      <p className="access-intro">{isJoin ? "Your ₦5,000 advocate registration is paid. Create your MFC account to continue setting up advocate access. The fee does not include the book." : "Sign in to your MFC account to open the promoter hub. Returning advocates do not need to pay the registration fee again."}</p>
-      {sponsorCode && <p className="access-sponsor">Sponsor code captured: <b>{sponsorCode}</b></p>}
-      <form className="access-form" onSubmit={submit}>
-        {isJoin && <label>Full name<input required autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your name" /></label>}
-        <label>Email address<input type="email" required autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="you@example.com" /></label>
-        {isJoin && <label>Phone number<div className="access-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>{phoneCountries.map((country) => <option key={country.cca2} value={country.cca2}>{country.flag} {country.dialCode} · {country.name}</option>)}</select><input type="tel" required autoComplete="tel-national" inputMode="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="Phone number" /></div></label>}
-        <label>Password<input type="password" required minLength={8} autoComplete={isJoin ? "new-password" : "current-password"} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder={isJoin ? "At least 8 characters" : "Your password"} /></label>
-        {isJoin && <label>Confirm password<input type="password" required minLength={8} autoComplete="new-password" value={form.passwordConfirmation} onChange={(event) => setForm({ ...form, passwordConfirmation: event.target.value })} placeholder="Enter your password again" /></label>}
-        {error && <p className="access-error" role="alert">{error}</p>}
-        <button className="checkout-submit" disabled={busy}>{busy ? "Connecting to MFC…" : isJoin ? "Create account & continue" : "Sign in & continue"}<span aria-hidden="true">→</span></button>
-      </form>
-      <p className="access-switch">{isJoin ? "Already have an MFC account?" : "New to MFC?"} <Link to={`${isJoin ? "/advocate/login" : "/advocate/join"}${sponsorCode ? `?ref=${encodeURIComponent(sponsorCode)}` : ""}`}>{isJoin ? "Sign in" : "Create an account"}</Link></p>
-      {paymentReference && <p className="access-next">Payment reference: {paymentReference}. Your MFC account and book purchase are separate.</p>}
+      {completed ? <>
+        <span className="checkout-success-icon">✓</span>
+        <span className="checkout-eyebrow">{isJoin ? "CHECK YOUR EMAIL" : "REQUEST RECEIVED"}</span>
+        <h1>{isJoin ? "Verify your email to continue." : "You’re all set for the next step."}</h1>
+        <p className="access-intro">{notice}</p>
+        {isJoin && <><div className="access-program-note"><b>What happens next</b><span>Verify the email address you registered with, then sign in. Your ₦5,000 one-time promoter fee is paid from your promoter dashboard. Book purchase is separate.</span></div>{error && <p className="access-error" role="alert">{error}</p>}<button className="access-text-button" onClick={() => void resend()} disabled={resending || !verificationToken}>{resending ? "Sending…" : "Resend verification email"}</button></>}
+        {mode === "reset" && <Link className="checkout-submit" to="/advocate/login">Continue to sign in <span aria-hidden="true">→</span></Link>}
+        {isJoin && <Link className="checkout-submit" to={`/advocate/login${sponsorCode ? `?ref=${encodeURIComponent(sponsorCode)}` : ""}`}>I’ve verified my email · Sign in <span aria-hidden="true">→</span></Link>}
+        {isForgot && <Link className="checkout-submit" to="/advocate/login">Back to sign in <span aria-hidden="true">→</span></Link>}
+      </> : <>
+        <span className="checkout-eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        <p className="access-intro">{isJoin
+          ? "Share approved MFC resources and help families find the book. The ₦5,000 one-time promoter registration is separate from the book. Register and verify your email before signing in and paying the fee."
+          : isLogin
+            ? "Sign in to view your verified promoter profile, registration status, dashboard and referral link."
+            : isForgot
+              ? "Enter your account email. If it’s registered, MFC will send a password reset link."
+              : "Use the email address that received your password reset link."}</p>
+        {sponsorCode && isJoin && <p className="access-sponsor">Sponsor code captured: <b>{sponsorCode}</b></p>}
+        {isJoin && <div className="access-program-note"><b>Promoter registration · ₦5,000</b><span>Includes promoter profile and referral access after MFC confirms your enrollment. This does not include the book.</span></div>}
+        <form className="access-form" onSubmit={submit}>
+          {isJoin && <label>Full name<input required autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your name" /></label>}
+          <label>Email address<input type="email" required autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="you@example.com" /></label>
+          {isJoin && <label>Phone number<div className="access-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>{phoneCountries.map((country) => <option key={country.cca2} value={country.cca2}>{country.flag} {country.dialCode} · {country.name}</option>)}</select><input type="tel" required autoComplete="tel-national" inputMode="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="Phone number" /></div></label>}
+          {isLogin && <label>Password<div className="access-password"><input type={showPassword ? "text" : "password"} required autoComplete="current-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Your password" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button></div></label>}
+          {(isJoin || mode === "reset") && <>
+            <label>Password<div className="access-password"><input type={showPassword ? "text" : "password"} required minLength={8} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="At least 8 characters" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button></div><small className="access-field-hint">Use at least 8 characters.</small></label>
+            <label>Confirm password<input type={showPassword ? "text" : "password"} required minLength={8} autoComplete="new-password" value={form.passwordConfirmation} onChange={(event) => setForm({ ...form, passwordConfirmation: event.target.value })} placeholder="Enter your password again" /></label>
+          </>}
+          {error && <p className="access-error" role="alert">{error}</p>}
+          {notice && <p className="access-notice" role="status">{notice}</p>}
+          <button className="checkout-submit" disabled={busy}>{busy ? "Connecting to MFC…" : isJoin ? "Create promoter account" : isLogin ? "Sign in" : isForgot ? "Send reset link" : "Update password"}<span aria-hidden="true">→</span></button>
+        </form>
+        {isLogin && <p className="access-switch"><Link to="/advocate/forgot-password">Forgot password?</Link></p>}
+        {(isJoin || isLogin) && <p className="access-switch">{isJoin ? "Already have an MFC account?" : "New to the MFC promoter program?"} <Link to={`${isJoin ? "/advocate/login" : "/advocate/join"}${sponsorCode ? `?ref=${encodeURIComponent(sponsorCode)}` : ""}`}>{isJoin ? "Sign in" : "Register as a promoter"}</Link></p>}
+      </>}
     </section>
+    </div>
     <footer className="access-footer">My Family Companion <span>·</span> Clear health knowledge for every family</footer>
   </main>;
 }

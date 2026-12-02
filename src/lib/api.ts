@@ -1,14 +1,19 @@
+import { buildMfcApiUrl } from "../../shared/apiUrls.js";
+import { parseJsonBody } from "../../shared/apiResponse.js";
+
 type ErrorPayload = {
   message?: string;
   error?: string;
 };
+
+type RequestOptions = { allowEmptyResponse?: boolean };
 
 function asErrorPayload(value: unknown): ErrorPayload {
   if (!value || typeof value !== "object") return {};
   return value as ErrorPayload;
 }
 
-export async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
+export async function requestJson<T>(input: RequestInfo | URL, init?: RequestInit, options: RequestOptions = {}): Promise<T> {
   let response: Response;
   const headers = new Headers(init?.headers);
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
@@ -19,24 +24,28 @@ export async function requestJson<T>(input: RequestInfo | URL, init?: RequestIni
       headers,
     });
   } catch {
-    throw new Error("We couldn’t reach the service. Check your connection and try again.");
+    throw new Error("MFC API is unreachable. Check that the hostname in VITE_API_BASE_URL resolves and is online, then try again.");
   }
 
-  const payload: unknown = await response.json().catch(() => null);
+  const responseText = await response.text().catch(() => "");
+  const payload = parseJsonBody(responseText);
   if (!response.ok) {
     const details = asErrorPayload(payload);
     throw new Error(details.message || details.error || "We couldn’t complete that request. Please try again.");
   }
-  if (payload === null) throw new Error("The service returned an invalid response. Please try again.");
+  if (payload === null) {
+    if (options.allowEmptyResponse && !responseText.trim()) return {} as T;
+    throw new Error("The service returned an invalid response. Please try again.");
+  }
   return payload as T;
 }
 
-export function mfcApiUrl(path: string): string {
-  const configuredBase = String(import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
-  if (!configuredBase) throw new Error("MFC account access is not configured yet. Please contact MFC.");
+export function bearerHeaders(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}` };
+}
 
-  const versionedBase = /\/api\/v1$/i.test(configuredBase) ? configuredBase : `${configuredBase}/api/v1`;
-  return `${versionedBase}/${path.replace(/^\/+/, "")}`;
+export function mfcApiUrl(path: string): string {
+  return buildMfcApiUrl(import.meta.env.VITE_API_BASE_URL, path);
 }
 
 export function paymentApiUrl(path: string): string {

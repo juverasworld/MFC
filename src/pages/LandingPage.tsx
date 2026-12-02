@@ -12,6 +12,11 @@ import peterPhoto from "../assets/1.png";
 import paulPhoto from "../assets/prof Paul.jpg";
 import "./LandingPage.css";
 
+const familyPhoto = "https://img.magnific.com/free-photo/low-angle-woman-holding-cute-baby_23-2149531354.jpg";
+const familyPhotoCredit = "https://www.freepik.com/free-photo/low-angle-woman-holding-cute-baby_29451356.htm";
+const familyPlayPhoto = "https://img.magnific.com/free-photo/family-with-little-daughter-lavender-field-beautiful-woman-cute-baby-playing-meadow-field-family-holiday-summer-day_1157-39031.jpg";
+const familyPlayCredit = "https://www.freepik.com/free-photo/family-with-little-daughter-lavender-field-beautiful-woman-cute-baby-playing-meadow-field-family-holiday-summer-day_10062817.htm";
+
 const journey = ["Before pregnancy", "Pregnancy", "Birth & early weeks", "Baby & child", "Postpartum", "Partner support"];
 const testimonials = [
   { quote: "Indeed, the book is a life-course companion.", name: "Dr. Laz Ude Eze", role: "TalkHealth9ja", photo: lazPhoto },
@@ -131,19 +136,21 @@ export default function LandingPage() {
         <section className="choice-section" aria-label="Choose how to take part">
           <div className="choice-intro"><span>START HERE</span><h2>What brings you to MFC?</h2></div>
           <article className="choice-card choice-book">
+            <img className="choice-image" src={bookPhoto} alt="My Family Companion book editions" loading="lazy" />
             <div><span className="choice-number">01 / FOR YOUR FAMILY</span><h3>Bring the guide home.</h3><p>One book for the questions that come before, during and after pregnancy—made to support better conversations with your care team.</p></div>
             <div className="choice-bottom"><b>{bookPrice} <small>{referralId ? "advocate referral price" : "direct MFC price"}</small></b><Link to={bookCheckout}>Buy the book <span aria-hidden="true">→</span></Link></div>
           </article>
           <article className="choice-card choice-advocate">
+            <img className="choice-image" src={familyPlayPhoto} alt="Parents spending a relaxed moment with their young child" loading="lazy" />
             <div><span className="choice-number">02 / FOR YOUR COMMUNITY</span><h3>Help another family find it.</h3><p>Join the MFC Health Advocate community for program access, product training and approved resources to share the book.</p></div>
             <div className="choice-bottom"><b>₦5,000 <small>one-time registration</small></b><Link to="/checkout?product=promoter">Become an advocate <span aria-hidden="true">→</span></Link></div>
-            <small className="choice-footnote">Registration is separate from buying the book. Program terms are shown before payment.</small>
+            <small className="choice-footnote">Registration is separate from buying the book. Program terms are shown before payment.</small><a className="choice-photo-credit" href={familyPlayCredit} target="_blank" rel="noreferrer">Photo by Freepik</a>
           </article>
         </section>
 
         <section className="story-section" id="story">
           <div className="story-label"><span>WHY THIS WORK EXISTS</span><i /></div>
-          <div className="story-content"><blockquote>“I survived.<br />My sister didn’t.”</blockquote><div><p className="story-lead">That loss shaped Dr. OVO’s resolve to make useful health knowledge easier for families to reach.</p><p>My Family Companion turns that purpose into a practical guide: clear information, real family questions and support for knowing when to speak with a qualified health professional.</p><div className="story-signoff"><b>DR. OVO</b><span>Founder, My Family Companion</span></div></div></div>
+          <div className="story-content"><blockquote>“I survived.<br />My sister didn’t.”</blockquote><figure className="story-family-photo"><img src={familyPhoto} alt="A mother holding her young child close" loading="lazy" /><figcaption>For the moments families share <a href={familyPhotoCredit} target="_blank" rel="noreferrer">Designed by Freepik</a></figcaption></figure><div><p className="story-lead">That loss shaped Dr. OVO’s resolve to make useful health knowledge easier for families to reach.</p><p>My Family Companion turns that purpose into a practical guide: clear information, real family questions and support for knowing when to speak with a qualified health professional.</p><div className="story-signoff"><b>DR. OVO</b><span>Founder, My Family Companion</span></div></div></div>
         </section>
 
         <LandingTestimonials />
