@@ -32,6 +32,8 @@ The advocate flow uses the documented MFC API in this order: `/auth/register` â†
 
 The collection documents `/api/v1/paystack/webhook` as a server-to-server callback. The browser must never call it; Paystack should send events directly to the MFC backend that owns the endpoint. The collection does not document the response body for `/promoters/enrollment-payment`, so its checkout URL response still needs confirmation against a real non-production response before relying on that shape. The legacy same-origin `/api/payments/*` handlers remain for the existing book checkout flow.
 
+For the current Vercel production project, `VITE_API_BASE_URL` and `MFC_API_BASE_URL` point to the MFC API root, and `APP_BASE_URL` uses the production site origin. Paystack checkout must remain unconfigured until `MFC_FULFILLMENT_TOKEN` and `MFC_PROMOTER_REGISTRATION_URL` are supplied and verified; otherwise payment could succeed without completing the order or advocate activation. Add secrets only as server-side Vercel environment variables, then deploy again for changes to take effect.
+
 ## Integration checklist
 
 | Area | Collection endpoints | Status |
