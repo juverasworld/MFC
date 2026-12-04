@@ -6,6 +6,7 @@ import { phoneCountries } from "../data/phoneCountries";
 import { paymentApiUrl, requestJson } from "../lib/api";
 import { paymentAmountNgn } from "../../shared/paymentCatalog.js";
 import "./CheckoutPage.css";
+import "../styles/ProductPolish.css";
 
 type Product = "book" | "promoter";
 type PaymentState = "idle" | "loading" | "verifying" | "success" | "error";
@@ -86,7 +87,7 @@ export default function CheckoutPage() {
 
   if (product === "promoter") {
     const paymentReference = searchParams.get("reference") || searchParams.get("trxref");
-    if (paymentReference) return <Navigate replace to={`/AffiliateExperience?${searchParams.toString()}`} />;
+    if (paymentReference) return <Navigate replace to={`/dashboard?${searchParams.toString()}`} />;
     return <Navigate replace to={`/advocate/join${referralId ? `?ref=${encodeURIComponent(referralId)}` : ""}`} />;
   }
 

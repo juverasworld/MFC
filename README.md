@@ -32,6 +32,8 @@ The advocate flow uses the documented MFC API in this order: `/auth/register` â†
 
 The collection documents `/api/v1/paystack/webhook` as a server-to-server callback. The browser must never call it; Paystack should send events directly to the MFC backend that owns the endpoint. The collection does not document the response body for `/promoters/enrollment-payment`, so its checkout URL response still needs confirmation against a real non-production response before relying on that shape. The legacy same-origin `/api/payments/*` handlers remain for the existing book checkout flow.
 
+Vercel responses include browser security headers. Payment handlers reject oversized or malformed inputs and apply upstream timeouts. The current MFC collection does not document a public referral-code validation or promoter sponsor-attribution endpoint; a syntactically valid `ref` is therefore not proof that MFC issued or credits that code. Do not rely on referral pricing or promoter signup credit as fraud-resistant until MFC provides a validation/attribution contract. Payment fulfillment also depends on the MFC order endpoint honoring the supplied idempotency key.
+
 For the current Vercel production project, `VITE_API_BASE_URL` and `MFC_API_BASE_URL` point to the MFC API root, and `APP_BASE_URL` uses the production site origin. Paystack checkout must remain unconfigured until `MFC_FULFILLMENT_TOKEN` and `MFC_PROMOTER_REGISTRATION_URL` are supplied and verified; otherwise payment could succeed without completing the order or advocate activation. Add secrets only as server-side Vercel environment variables, then deploy again for changes to take effect.
 
 ## Integration checklist
@@ -54,13 +56,14 @@ For the current Vercel production project, `VITE_API_BASE_URL` and `MFC_API_BASE
 | `/advocate/join` | Creates a platform account and promoter enrollment, then asks the user to verify their email. |
 | `/advocate/login` | MFC account sign-in. |
 | `/advocate/forgot-password` and `/auth/reset-password` | Password recovery. The reset route expects `token` and `email` query parameters. |
-| `/AffiliateExperience` | Authenticated promoter dashboard backed by `/promoters/me` and `/promoters/dashboard`. |
+| `/dashboard` | Canonical authenticated promoter dashboard; sections use `/dashboard/overview`, `/dashboard/book`, `/dashboard/network`, `/dashboard/leaderboard`, `/dashboard/resources`, and `/dashboard/payouts`. |
 
 ## Current integration boundaries
 
 - Paystack payment initialization and verification are server-side and use minor units (kobo) for NGN amounts.
 - Promoter payment completion is confirmed by the MFC backend webhook and reflected by the promoter profile fee status. The frontend does not send or fabricate webhook events.
 - Book payment is blocked until fulfillment configuration is present. A successful payment must not be treated as an order delivered until the fulfillment API confirms it.
+- Book referral discounts currently cannot be checked against an authoritative MFC referral endpoint. Promoter enrollment accepts no sponsor field in the published request schema, so signup attribution cannot be confirmed by this frontend.
 - The published collection provides no leaderboard, promoter directory, transaction ledger, or payout request endpoints. The interface identifies those areas as unavailable instead of displaying sample figures.
 
 ## Quality checks

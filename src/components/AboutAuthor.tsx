@@ -149,10 +149,9 @@ const AboutAuthor: React.FC<AboutAuthorProps> = ({ openOverlay }) => {
                     {stat.suffix}
                   </span>
                 )}
-                <span
-                  className="stat-label"
-                  dangerouslySetInnerHTML={{ __html: stat.label }}
-                />
+                <span className="stat-label">
+                  {stat.label.split(/<br\s*\/?\s*>/i).map((part, partIndex) => <span key={`${part}-${partIndex}`}>{part}</span>)}
+                </span>
               </motion.div>
             ))}
           </div>

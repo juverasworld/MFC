@@ -2533,3 +2533,5 @@ font-weight: 600; */
   display: block;
   /* Show when scrolled */
 }
+
+.stat-label > span { display: block; }

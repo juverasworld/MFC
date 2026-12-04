@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { ArrowUp, Menu, X } from "lucide-react";
 import { gsap } from "gsap";
 import authorPhoto from "../assets/author2.jpg";
 import bookPhoto from "../assets/WhatsApp Image 2025-07-09 at 08.47.50_9462555c.jpg";
@@ -10,7 +11,9 @@ import zainabPhoto from "../assets/zinab copy 2.jpg";
 import valPhoto from "../assets/val.png";
 import peterPhoto from "../assets/1.png";
 import paulPhoto from "../assets/prof Paul.jpg";
+import mfcLogo from "../assets/logo.jpg";
 import "./LandingPage.css";
+import "../styles/ProductPolish.css";
 
 const familyPhoto = "https://img.magnific.com/free-photo/low-angle-woman-holding-cute-baby_23-2149531354.jpg";
 const familyPhotoCredit = "https://www.freepik.com/free-photo/low-angle-woman-holding-cute-baby_29451356.htm";
@@ -98,30 +101,66 @@ export default function LandingPage() {
   const referralId = searchParams.get("ref")?.trim() || "";
   const bookPrice = referralId ? "₦25,000" : "₦30,000";
   const bookCheckout = referralId ? `/checkout?product=book&ref=${encodeURIComponent(referralId)}` : "/checkout?product=book";
+  const advocateJoin = referralId ? `/checkout?product=promoter&ref=${encodeURIComponent(referralId)}` : "/checkout?product=promoter";
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const update = () => setShowBackToTop(window.scrollY > 420);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    const targets = document.querySelectorAll<HTMLElement>(".mfc-landing main > section, .landing-header, .landing-footer");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+      targets.forEach((target) => target.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (entry.isIntersecting) { entry.target.classList.add("is-visible"); observer.unobserve(entry.target); }
+    }), { threshold: 0.12, rootMargin: "0px 0px -35px 0px" });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="mfc-landing">
       <header className="landing-header">
         <a className="landing-brand" href="#top" aria-label="My Family Companion home">
-          <span className="landing-mark">MFC</span>
+          <img className="landing-mark-image" src={mfcLogo} alt="MFC" />
           <span><b>My Family Companion</b><small>FAMILY HEALTH, MADE HUMAN</small></span>
         </a>
-        <nav className="landing-nav" aria-label="Main navigation">
-          <a href="#story">Our story</a>
-          <a href="#inside">Inside the book</a>
-          <Link className="landing-nav-cta" to={bookCheckout}>Get the book <span aria-hidden="true">↗</span></Link>
+        <button className="landing-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} aria-controls="landing-nav" onClick={() => setMobileMenuOpen((open) => !open)}>
+          {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+        <nav id="landing-nav" className={`landing-nav${mobileMenuOpen ? " is-open" : ""}`} aria-label="Main navigation">
+          <a href="#story" onClick={() => setMobileMenuOpen(false)}>Our story</a>
+          <a href="#inside" onClick={() => setMobileMenuOpen(false)}>Inside the book</a>
+          <Link className="landing-nav-cta" to={bookCheckout} onClick={() => setMobileMenuOpen(false)}>Get the book <span aria-hidden="true">↗</span></Link>
         </nav>
       </header>
 
       <main id="top">
         <section className="landing-hero">
           <div className="hero-copy">
+            {referralId && <div className="referral-welcome"><span className="referral-welcome-icon" aria-hidden="true">✦</span><span><b>An MFC advocate invited you</b><small>Explore clear, compassionate guidance for the family journey—and better conversations about health.</small><em>Your invited price: {bookPrice} for the book</em></span></div>}
             <div className="landing-kicker"><span /> A practical companion for the family journey</div>
             <h1>Good health guidance should reach families <em>before the hard moment.</em></h1>
             <p className="hero-lede">My Family Companion brings clear, compassionate health education to the conversations families have before pregnancy, through birth, and while raising a child.</p>
             <div className="hero-actions">
               <Link className="button-primary" to={bookCheckout}>Buy the book <span aria-hidden="true">→</span></Link>
-              <Link className="button-text" to="/checkout?product=promoter">Become an MFC advocate <span aria-hidden="true">↗</span></Link>
+              <Link className="button-advocate" to={advocateJoin}>Become an MFC advocate <span aria-hidden="true">↗</span></Link>
             </div>
             <p className="hero-note">Book {bookPrice}{referralId ? " through this advocate link" : " direct from MFC"} <i>·</i> Advocate registration ₦5,000 <i>·</i> Separate purchases</p>
           </div>
@@ -143,7 +182,7 @@ export default function LandingPage() {
           <article className="choice-card choice-advocate">
             <img className="choice-image" src={familyPlayPhoto} alt="Parents spending a relaxed moment with their young child" loading="lazy" />
             <div><span className="choice-number">02 / FOR YOUR COMMUNITY</span><h3>Help another family find it.</h3><p>Join the MFC Health Advocate community for program access, product training and approved resources to share the book.</p></div>
-            <div className="choice-bottom"><b>₦5,000 <small>one-time registration</small></b><Link to="/checkout?product=promoter">Become an advocate <span aria-hidden="true">→</span></Link></div>
+            <div className="choice-bottom"><b>₦5,000 <small>one-time registration</small></b><Link to={advocateJoin}>Become an advocate <span aria-hidden="true">→</span></Link></div>
             <small className="choice-footnote">Registration is separate from buying the book. Program terms are shown before payment.</small><a className="choice-photo-credit" href={familyPlayCredit} target="_blank" rel="noreferrer">Photo by Freepik</a>
           </article>
         </section>
@@ -163,10 +202,11 @@ export default function LandingPage() {
 
         <section className="closing-cta">
           <div><span>MAKE THE NEXT STEP YOURS</span><h2>Start with the guide. Share it when you’re ready.</h2></div>
-          <div className="closing-actions"><Link className="button-light" to={bookCheckout}>Buy the book · {bookPrice} <span aria-hidden="true">→</span></Link><Link className="closing-secondary" to="/checkout?product=promoter">Join as an advocate · ₦5,000</Link></div>
+          <div className="closing-actions"><Link className="button-light" to={bookCheckout}>Buy the book · {bookPrice} <span aria-hidden="true">→</span></Link><Link className="closing-secondary" to={advocateJoin}>Join as an advocate · ₦5,000</Link></div>
         </section>
       </main>
-      <footer className="landing-footer"><a className="landing-brand" href="#top"><span className="landing-mark">MFC</span><span><b>My Family Companion</b><small>FAMILY HEALTH, MADE HUMAN</small></span></a><span>Education for the family journey.</span><a href="#top">Back to top ↑</a></footer>
+      <footer className="landing-footer"><div className="footer-main"><a className="landing-brand" href="#top"><img className="landing-mark-image" src={mfcLogo} alt="MFC" /><span><b>My Family Companion</b><small>FAMILY HEALTH, MADE HUMAN</small></span></a><p>Clear, compassionate family health education for the questions that matter at every stage.</p></div><div className="footer-links"><div><b>Explore</b><a href="#story">Our story</a><a href="#inside">Inside the book</a></div><div><b>Get started</b><Link to={bookCheckout}>Get the book</Link><Link to={advocateJoin}>Become an advocate</Link></div><div><b>Support</b><a href="mailto:contact@mycompanion.org">Contact MFC</a><Link to="/advocate/login">Advocate sign in</Link></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} My Family Companion</span><span>Educational information does not replace care from a qualified clinician.</span></div></footer>
+      <button className={`landing-back-top${showBackToTop ? " is-visible" : ""}`} type="button" aria-label="Back to top" title="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><ArrowUp size={19} strokeWidth={2.2} /></button>
     </div>
   );
 }

@@ -7,12 +7,13 @@ import {
   loginMfcUser,
   registerMfcUser,
   requestPasswordReset,
-  resendVerification,
+  sendVerificationNotification,
   resetMfcPassword,
   saveMfcSession,
 } from "../lib/mfcPlatform";
 import "./AdvocateAccessPage.css";
 import "./PlatformIntegration.css";
+import "../styles/ProductPolish.css";
 
 type Mode = "join" | "login" | "forgot" | "reset";
 const familyPhoto = "https://img.magnific.com/free-photo/medium-shot-mother-holding-baby_23-2149531360.jpg";
@@ -59,26 +60,35 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
         const credentials = {
           name: form.name.trim(),
           email: form.email.trim(),
-          phone_no: `${selectedCountry.dialCode}${phoneDigits}`,
+          // The MFC register endpoint validates phone_no as digits only.
+          phone_no: `${dialDigits}${phoneDigits}`,
           password: form.password,
           password_confirmation: form.passwordConfirmation,
         };
         let token = verificationToken;
         if (!token) {
           const registered = await registerMfcUser(credentials);
-          if (!registered.token) throw new Error("MFC created no sign-in session. Please contact support before continuing.");
-          token = registered.token;
+          // The documented register response may only confirm account creation;
+          // login is the documented endpoint that returns the bearer token.
+          token = registered.token || (await loginMfcUser(credentials.email, credentials.password)).token;
+          if (!token) throw new Error("MFC created the account but did not return a sign-in token. Try signing in, then request verification again.");
           registeredTokenForRetry = token;
           setVerificationToken(token);
         }
         const enrollment = await enrollPromoter(credentials, token);
-        setNotice(enrollment.message || "Your promoter registration was received. Check your email to verify your address before signing in.");
+        try {
+          const verification = await sendVerificationNotification(credentials, token);
+          setNotice(verification.message || enrollment.message || "Your promoter registration was received. Check your email to verify your address before signing in.");
+        } catch {
+          setNotice(enrollment.message || "Your promoter registration was received.");
+          setError("Your promoter registration is complete, but MFC couldn’t send the verification email. Use the resend option below to try again.");
+        }
         setCompleted(true);
       } else if (isLogin) {
         const session = await loginMfcUser(form.email.trim(), form.password);
         if (!session.token || !session.data) throw new Error("MFC returned an incomplete sign-in response.");
         saveMfcSession(session);
-        navigate("/AffiliateExperience", { replace: true });
+        navigate("/dashboard", { replace: true });
       } else if (isForgot) {
         const response = await requestPasswordReset(form.email.trim());
         setNotice(response.message || "If an account exists for this email address, a password reset link has been sent.");
@@ -109,7 +119,17 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
     setResending(true);
     setError("");
     try {
-      const response = await resendVerification(verificationToken);
+      const dialDigits = selectedCountry.dialCode.replace(/\D/g, "");
+      let phoneDigits = form.phone.replace(/\D/g, "");
+      if (phoneDigits.startsWith(dialDigits)) phoneDigits = phoneDigits.slice(dialDigits.length);
+      phoneDigits = phoneDigits.replace(/^0+/, "");
+      const response = await sendVerificationNotification({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone_no: `${dialDigits}${phoneDigits}`,
+        password: form.password,
+        password_confirmation: form.passwordConfirmation,
+      }, verificationToken);
       setNotice(response.message || "A new verification link has been sent.");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "We couldn’t resend the verification email.");
@@ -132,15 +152,15 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
       <div className="access-photo-credits"><a href={familyPhotoCredit} target="_blank" rel="noreferrer">Photo by Freepik</a><a href={familyJourneyCredit} target="_blank" rel="noreferrer">Second photo by Freepik</a></div>
     </aside>
     <section className="access-card">
-      <Link to="/landing" className="access-back">← &nbsp;Back to MFC</Link>
+      <Link to={isJoin && completed ? `/advocate/login?email=${encodeURIComponent(form.email.trim())}` : "/landing"} className="access-back">← &nbsp;{isJoin && completed ? "Back to sign in" : "Back to MFC"}</Link>
       {completed ? <>
         <span className="checkout-success-icon">✓</span>
         <span className="checkout-eyebrow">{isJoin ? "CHECK YOUR EMAIL" : "REQUEST RECEIVED"}</span>
         <h1>{isJoin ? "Verify your email to continue." : "You’re all set for the next step."}</h1>
         <p className="access-intro">{notice}</p>
-        {isJoin && <><div className="access-program-note"><b>What happens next</b><span>Verify the email address you registered with, then sign in. Your ₦5,000 one-time promoter fee is paid from your promoter dashboard. Book purchase is separate.</span></div>{error && <p className="access-error" role="alert">{error}</p>}<button className="access-text-button" onClick={() => void resend()} disabled={resending || !verificationToken}>{resending ? "Sending…" : "Resend verification email"}</button></>}
+        {isJoin && <><ol className="access-progress" aria-label="Promoter signup progress"><li className="is-complete"><span>1</span><b>Account created</b></li><li className="is-current"><span>2</span><b>Verify your email</b></li><li><span>3</span><b>Sign in & activate</b></li></ol><div className="access-program-note"><b>What happens next</b><span>Verify the email address you registered with, then sign in. Your ₦5,000 one-time promoter fee is paid from your promoter dashboard. Book purchase is separate.</span></div>{error && <p className="access-error" role="alert">{error}</p>}<button className="access-text-button" onClick={() => void resend()} disabled={resending || !verificationToken}>{resending ? "Sending…" : "Resend verification email"}</button></>}
         {mode === "reset" && <Link className="checkout-submit" to="/advocate/login">Continue to sign in <span aria-hidden="true">→</span></Link>}
-        {isJoin && <Link className="checkout-submit" to={`/advocate/login${sponsorCode ? `?ref=${encodeURIComponent(sponsorCode)}` : ""}`}>I’ve verified my email · Sign in <span aria-hidden="true">→</span></Link>}
+        {isJoin && <Link className="checkout-submit verified-signin-cta" to={`/advocate/login?email=${encodeURIComponent(form.email.trim())}`}>I’ve verified my email · Continue to sign in <span aria-hidden="true">→</span></Link>}
         {isForgot && <Link className="checkout-submit" to="/advocate/login">Back to sign in <span aria-hidden="true">→</span></Link>}
       </> : <>
         <span className="checkout-eyebrow">{eyebrow}</span>
@@ -152,7 +172,7 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
             : isForgot
               ? "Enter your account email. If it’s registered, MFC will send a password reset link."
               : "Use the email address that received your password reset link."}</p>
-        {sponsorCode && isJoin && <p className="access-sponsor">Sponsor code captured: <b>{sponsorCode}</b></p>}
+        {sponsorCode && isJoin && <div className="access-sponsor"><span>Invitation code</span><b>{sponsorCode}</b><small>The published promoter enrollment request does not include a sponsor-code field, so MFC cannot confirm referral credit from this sign-up yet.</small></div>}
         {isJoin && <div className="access-program-note"><b>Promoter registration · ₦5,000</b><span>Includes promoter profile and referral access after MFC confirms your enrollment. This does not include the book.</span></div>}
         <form className="access-form" onSubmit={submit}>
           {isJoin && <label>Full name<input required autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your name" /></label>}

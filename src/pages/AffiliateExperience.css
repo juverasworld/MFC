@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 .affiliate-app {
   --ink: #1f2d3d;
   --green: #16835c;
@@ -27,15 +25,16 @@
 .affiliate-nav-label, .panel-eyebrow { color: #98a39b; font-size: 8px; font-weight: 700; letter-spacing: 1.45px; }
 .affiliate-nav-label { padding: 0 11px 10px; }
 .affiliate-nav { display: grid; gap: 4px; }
-.affiliate-nav button { display: flex; align-items: center; gap: 11px; width: 100%; height: 42px; padding: 0 12px; border: 0; border-radius: 8px; color: #78847c; background: transparent; text-align: left; font-size: 11px; transition: .18s; }
-.affiliate-nav button:hover { color: var(--ink); background: #f6f8f6; }
-.affiliate-nav button.active { color: #16744f; background: #eaf4ed; font-weight: 700; }
-.affiliate-nav button span:nth-child(2) { flex: 1; }
+.affiliate-nav a { display: flex; align-items: center; gap: 11px; width: 100%; height: 42px; padding: 0 12px; border: 0; border-radius: 8px; color: #78847c; background: transparent; text-align: left; font-size: 11px; text-decoration:none; transition: .18s; }
+.affiliate-nav a:hover { color: var(--ink); background: #f6f8f6; }
+.affiliate-nav a.active { color: #16744f; background: #eaf4ed; font-weight: 700; }
+.affiliate-nav a span:nth-child(2) { flex: 1; }
 .nav-count { display: grid; width: 19px; height: 19px; place-items: center; border-radius: 50%; color: #69776d; background: #edf1ed; font-size: 9px; }
 .sidebar-bottom { margin-top: auto; }
 .sidebar-book-card { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; padding: 12px 9px; border: 1px solid #e9ede9; border-radius: 10px; background: #fafbf9; }
 .sidebar-book-cover, .mini-book { display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: 0 0 auto; color: #f9f4e8; background: #25483b; }
 .sidebar-book-cover { width: 39px; height: 53px; padding: 6px 3px 4px; border-radius: 2px 4px 4px 2px; box-shadow: 2px 2px 5px #bac6bb; }
+.sidebar-book-cover-image{width:44px;height:56px;flex:0 0 auto;object-fit:cover;object-position:center;border:1px solid #e1e7e1;border-radius:5px;box-shadow:0 3px 7px #193b3215}
 .sidebar-book-cover span { font: 700 7px Manrope; letter-spacing: 1px; }
 .sidebar-book-cover i { font: 700 6px/1.25 Manrope; font-style: normal; text-align: center; }
 .sidebar-book-cover b { font-size: 6px; }
@@ -60,6 +59,7 @@
 .help-button, .top-divider { gap: 6px; padding: 0; border: 0; color: #7a877e; background: none; font-size: 9px; }
 .top-divider { padding-left: 16px; border-left: 1px solid #e9ede9; }
 .top-profile { width: 29px; height: 29px; border: 0; font-size: 9px; }
+.account-menu-wrap{position:relative}.top-profile{position:relative;cursor:pointer}.account-chevron{position:absolute;right:-8px;bottom:-4px;padding:0 2px;border-radius:5px;background:#fff;color:#526459;font-size:10px}.account-dropdown{position:absolute;z-index:40;top:calc(100% + 13px);right:0;width:min(320px,calc(100vw - 28px));padding:15px;border:1px solid #e5ebe5;border-radius:14px;background:#fff;box-shadow:0 18px 48px #14291e24;animation:hub-enter .16s ease-out}.account-dropdown:before{position:absolute;top:-6px;right:12px;width:10px;height:10px;transform:rotate(45deg);border-top:1px solid #e5ebe5;border-left:1px solid #e5ebe5;background:#fff;content:''}.account-dropdown-head{display:flex;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf0ed}.account-dropdown-head>span:last-child{display:grid;min-width:0;gap:4px}.account-dropdown-head b{overflow:hidden;color:#304337;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.account-dropdown-head small{overflow:hidden;color:#7e8a81;font-size:10px;text-overflow:ellipsis;white-space:nowrap}.account-dropdown-details{display:grid;gap:0;padding:7px 0}.account-dropdown-details>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;color:#718076;font-size:10px}.account-dropdown-details b{max-width:58%;overflow-wrap:anywhere;color:#34483a;text-align:right;font-size:10px}.account-signout{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 10px;border:1px solid #f0dfdc;border-radius:8px;color:#94483e!important;background:#fff8f6!important;text-align:left;font-size:11px!important}
 .affiliate-menu-toggle, .affiliate-scrim { display: none; }
 .affiliate-content, .workspace-content { width: min(100%, 1160px); margin: auto; padding: 28px 38px 23px; }
 .affiliate-welcome, .workspace-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
@@ -184,6 +184,7 @@
 .store-copy h1 { margin: 16px 0 9px; font: 700 35px/1.15 Manrope; letter-spacing: -1px; }
 .store-copy h1 em { color: #add0ad; font-style: normal; }
 .store-copy>p { max-width: 350px; margin: 0 0 16px; color: #d4e0d6; font-size: 10px; line-height: 1.75; }
+.book-product-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 24px rgba(0,0,0,.24));}
 .store-price { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
 .store-price strong { font: 700 20px Manrope; }
 .store-price span { color: #c5d7ca; font-size: 8px; }
@@ -191,16 +192,6 @@
 .store-buy-button:hover { color: #fff!important; }
 .store-delivery { display: flex; align-items: center; gap: 5px; margin-top: 12px; color: #c8d8cd; font-size: 8px; }
 .book-scene { position: absolute; top: 0; right: 2%; width: 47%; height: 100%; }
-.book-orbit { position: absolute; top: 38px; right: -3px; width: 360px; height: 270px; border: 1px solid rgba(237,240,218,.33); border-radius: 50%; transform: rotate(-25deg); }
-.orbit-b { top: 56px; right: 15px; width: 320px; height: 235px; transform: rotate(22deg); }
-.book-cover { position: absolute; z-index: 2; top: 51px; right: 121px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 145px; height: 220px; padding: 17px 13px; border: 1px solid rgba(246,235,208,.25); border-radius: 3px 7px 7px 3px; color: #f4ecd9; background: #294e3d; box-shadow: 12px 17px 28px rgba(5,22,15,.3), inset 5px 0 4px rgba(0,0,0,.15); transform: rotate(7deg); }
-.cover-top { font: 700 7px Manrope; letter-spacing: 1.4px; }
-.cover-leaves { display: grid; width: 90px; height: 90px; place-items: center; border: 1px solid rgba(232,205,149,.8); border-radius: 50%; color: #dfbd7f; font-size: 54px; }
-.cover-title { font: 600 14px/1.4 Manrope; letter-spacing: 2px; text-align: center; }
-.cover-title b { font-size: 15px; }
-.cover-bottom { font: 700 8px Manrope; letter-spacing: 2px; }
-.book-shadow { position: absolute; right: 93px; bottom: 48px; width: 198px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.27); filter: blur(9px); }
-.book-scene-note { position: absolute; right: 5px; bottom: 33px; color: #dce7d9; font: 500 8px/1.5 Manrope; letter-spacing: .6px; text-align: right; text-transform: uppercase; }
 .book-details { display: grid; grid-template-columns: 1fr 1fr; gap: 45px; padding: 32px 6px; }
 .book-includes h2 { margin: 7px 0 6px; color: #2b3c31; font: 700 20px/1.3 Manrope; letter-spacing: -.5px; }
 .book-includes>p { max-width: 390px; margin: 0 0 12px; color: #849087; font-size: 9px; line-height: 1.65; }
@@ -375,18 +366,12 @@
   .affiliate-footer { gap: 6px; font-size: 6px; }
   .affiliate-footer span:nth-child(2) { display: none; }
   .store-content { padding: 18px 16px 20px; }
-  .store-hero { min-height: 485px; }
-  .store-copy { width: 100%; padding: 25px 20px; }
+  .store-hero { min-height: 700px; display:block; }
+  .store-copy { width: 100%; min-height:410px; padding: 25px 20px 20px; }
   .store-copy h1 { font-size: 29px; }
   .store-copy>p { max-width: 275px; }
-  .book-scene { top: 205px; right: 0; width: 100%; height: 267px; }
-  .book-cover { top: 18px; right: calc(50% - 70px); width: 112px; height: 170px; padding: 12px 10px; }
-  .cover-top { font-size: 6px; }
-  .cover-leaves { width: 67px; height: 67px; font-size: 40px; }
-  .cover-title { font-size: 11px; }
-  .cover-title b { font-size: 12px; }
-  .book-orbit { top: -1px; right: calc(50% - 173px); width: 345px; height: 240px; }
-  .orbit-b { top: 20px; right: calc(50% - 157px); width: 315px; height: 210px; }
+  .book-scene { top: auto; right: 0; bottom:0; width: 100%; height: 290px; overflow:hidden; }
+  .store-price{display:grid;grid-template-columns:auto;gap:4px;margin:14px 0}.store-price strong{font-size:24px}.store-price>small{font-size:10px}.store-buy-button{width:max-content;min-height:44px;padding:0 15px;font-size:11px}.store-delivery{display:block;margin-top:9px;color:#d5e1d7;font-size:9px}
   .book-shadow { right: calc(50% - 108px); bottom: 50px; width: 205px; }
   .book-scene-note { right: 12px; bottom: 22px; font-size: 7px; }
   .book-details { grid-template-columns: 1fr; gap: 20px; padding: 25px 3px; }
@@ -461,4 +446,43 @@
 .share-documents>div{display:flex;flex-wrap:wrap;gap:8px}
 .share-documents a{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #e1e9e1;border-radius:7px;color:#28764f;background:#f8fbf7;text-decoration:none;font-size:9px;font-weight:700}
 .share-documents a:hover{background:#edf6ee}
+.affiliate-content>* { animation: hub-enter .45s both; }
+.affiliate-content>*:nth-child(2){animation-delay:.04s}.affiliate-content>*:nth-child(3){animation-delay:.08s}.affiliate-content>*:nth-child(4){animation-delay:.12s}
+.earnings-banner { isolation:isolate; background:linear-gradient(115deg,#173b31 0%,#245441 68%,#3c7054 100%); }
+.earnings-banner:after { position:absolute; z-index:-1; inset:0 0 0 auto; width:42%; background:linear-gradient(90deg,transparent,#173b3122),url('https://img.magnific.com/free-photo/family-with-little-daughter-lavender-field-beautiful-woman-cute-baby-playing-meadow-field-family-holiday-summer-day_1157-39031.jpg') center 42%/cover; opacity:.2; content:''; mask-image:linear-gradient(90deg,transparent,#000 45%); }
+@keyframes hub-enter { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
+@media(max-width:760px){.earnings-banner:after{width:58%;opacity:.15}.affiliate-content>*{animation-duration:.35s}}
+@media(prefers-reduced-motion:reduce){.affiliate-content>*{animation:none}}
+.affiliate-app { --canvas:#f5f7f3; }
+.affiliate-sidebar { box-shadow:8px 0 30px #163b2607; }
+.affiliate-nav a { min-height:46px; border-radius:10px; }
+.affiliate-nav a.active { box-shadow:inset 3px 0 #16835c; }
+.affiliate-content { padding-top:34px; }
+.affiliate-welcome h1 { font-size:clamp(27px,3vw,36px); letter-spacing:-1.2px; }
+.earnings-banner { min-height:220px; border-radius:18px; box-shadow:0 18px 40px #173b311b; }
+.stats-grid { gap:14px; margin-top:16px; }
+.metric-card { padding:17px; border-radius:13px; box-shadow:0 6px 20px #173b3108; transition:transform .2s,box-shadow .2s; }
+.metric-card:hover { transform:translateY(-3px); box-shadow:0 12px 28px #173b3112; }
+.commission-panel,.referral-panel,.network-analytics,.leaderboard-panel { border-radius:14px; box-shadow:0 7px 24px #173b3108; }
+.affiliate-app :is(button,a) { transition:color .18s,background-color .18s,border-color .18s,transform .18s,box-shadow .18s; }
+.affiliate-app :is(a,button):focus-visible { outline:3px solid #68b78d; outline-offset:3px; }
+@media(max-width:760px){.affiliate-content{padding-top:20px}.earnings-banner{min-height:210px;border-radius:14px}.metric-card:hover{transform:none}}
+@media(max-width:420px){.earnings-banner{min-height:230px}.earnings-copy{width:68%}.earnings-total{right:14px;bottom:14px}.banner-stamp{opacity:.72}}
+.affiliate-topbar{padding-right:clamp(14px,3vw,34px);padding-left:clamp(14px,3vw,34px)}
+.affiliate-content,.workspace-content{padding-right:clamp(14px,3vw,34px);padding-left:clamp(14px,3vw,34px)}
+.enrollment-banner{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px;padding:21px 23px;border:1px solid #eadfc8;border-radius:15px;background:linear-gradient(115deg,#fffdf8,#f8f3e8)}
+.enrollment-banner>div{min-width:0}.enrollment-banner h2{font-size:clamp(16px,2vw,21px);line-height:1.25}.enrollment-banner p{max-width:480px;line-height:1.55}.enrollment-banner>.checkout-submit{width:auto;min-width:190px;min-height:46px;padding:0 17px;border-radius:9px;white-space:nowrap}
+.enrollment-banner.has-payment-error{border-color:#ebc9c3;background:#fff8f6}.enrollment-banner.has-payment-error>.checkout-submit{color:#714841!important;background:#f1e6e3!important;cursor:not-allowed}
+.enrollment-banner>.checkout-error{grid-column:1/-1;width:100%;margin:0;padding:10px 12px;border:1px solid #edc9c2;border-radius:8px;background:#fff;color:#8d3f35;font-size:11px;line-height:1.5}
+.top-profile{display:grid;place-items:center;width:40px;height:40px;margin-right:3px;border:1px solid #e7e9df;border-radius:50%;background:#f2e6d8;box-shadow:none;font-size:11px;font-weight:700}.account-chevron{right:-4px;bottom:-2px}
+@media(max-width:760px){.affiliate-topbar{height:58px;padding:0 13px}.topbar-left{gap:8px}.affiliate-menu-toggle{width:38px;height:38px;border-radius:9px;background:#f4f7f3}.affiliate-top-actions{gap:9px}.affiliate-content,.workspace-content{padding:18px 14px 22px}.affiliate-welcome{align-items:center;margin-bottom:14px}.affiliate-welcome h1{margin:5px 0 3px;font-size:23px}.affiliate-welcome p{max-width:none;font-size:10px}.affiliate-welcome .outline-action{min-height:38px;padding:0 10px;border-radius:8px;font-size:9px}.enrollment-banner{grid-template-columns:1fr;gap:10px;padding:15px;border-radius:12px}.enrollment-banner h2{margin:7px 0 5px;font-size:17px}.enrollment-banner p{margin:0;font-size:10px}.enrollment-banner>.checkout-submit{width:100%;min-width:0;min-height:44px}.platform-sync{margin:12px 1px 8px}.stats-grid{gap:8px;margin:8px 0 12px}.metric-card{min-height:94px;padding:12px;border-radius:11px}.metric-top{gap:6px;font-size:7px;letter-spacing:.7px}.metric-card>strong{margin-top:9px;font-size:21px}.metric-card>small{margin-top:4px;font-size:8px}.account-dropdown{top:calc(100% + 8px);right:0;width:min(290px,calc(100vw - 22px))}}
+@media(max-width:380px){.affiliate-content,.workspace-content{padding-right:11px;padding-left:11px}.affiliate-welcome{gap:8px}.affiliate-welcome h1{font-size:21px}.affiliate-welcome p{font-size:9px}.affiliate-welcome .outline-action{padding:0 8px;font-size:8px}.stats-grid{gap:7px}.metric-card{min-height:88px;padding:10px}.metric-top{font-size:6px}.metric-card>small{font-size:7px}}
+.resource-grid{align-items:stretch}.resource-card{min-width:0}.resource-card a{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;color:#176b49;font-size:10px;font-weight:700;line-height:1.3;text-decoration:none}.resource-card a:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.resource-card{grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto auto auto;align-items:start;gap:4px 11px;padding:13px}.resource-icon{grid-column:1;grid-row:1/5;width:34px;height:34px}.resource-card .panel-eyebrow,.resource-card h3,.resource-card p,.resource-card a{grid-column:2;min-width:0}.resource-card .panel-eyebrow{font-size:8px;line-height:1.4}.resource-card h3{margin:1px 0 2px;font-size:13px;line-height:1.3}.resource-card p{margin:0 0 4px;color:#58675d;font-size:10px;line-height:1.5}.resource-card a{white-space:nowrap;overflow-wrap:normal}.resource-tip{font-size:10px;line-height:1.55}}
+.affiliate-app{--muted:#58675d;color:#20372b}.affiliate-app :is(.affiliate-welcome p,.workspace-heading p,.earnings-copy p,.network-analytics>p,.leaderboard-panel>p,.metric-card>small,.platform-sync small){color:#53645a;font-size:max(10px, .78em);font-weight:500}.affiliate-app :is(.panel-eyebrow,.affiliate-eyebrow,.earnings-kicker,.metric-top,.platform-sync>span){color:#53675a;font-weight:800}.affiliate-app :is(.affiliate-nav a,.affiliate-breadcrumb,.affiliate-profile b,.profile-data-list>div>span){color:#43564a;font-weight:600}.affiliate-app :is(.metric-card>strong,.earnings-total strong,.affiliate-welcome h1,.workspace-heading h1){color:#1e382b;font-weight:800}.affiliate-app .metric-card{border-color:#dce5dc}.affiliate-app .checkout-error{font-size:12px;font-weight:600}
+.affiliate-brand-logo{width:40px;height:40px;border:0;border-radius:10px;box-shadow:none}
+.account-menu-wrap{display:flex;align-items:center}.top-profile{width:42px;height:42px;font-size:11px;box-shadow:0 0 0 3px #f0f4ef}.account-chevron{right:-2px;bottom:-2px;width:15px;height:15px;display:grid;place-items:center;border:1px solid #e5ebe5;border-radius:50%;font-size:9px;line-height:1}
+.account-dropdown{top:calc(100% + 11px);width:min(286px,calc(100vw - 24px));padding:12px;border-radius:12px}.account-dropdown-head{gap:9px;padding-bottom:10px}.account-dropdown-head .profile-initials{width:36px;height:36px}.account-dropdown-head b{font-size:11px}.account-dropdown-head small{font-size:9px}.account-dropdown-details>div{padding:6px 0;font-size:9px}.account-dropdown-details b{font-size:9px}.account-menu-profile,.account-signout{min-height:36px;font-size:9px!important}
 @media(max-width:760px){.leaderboard-full-head,.leaderboard-full-row{grid-template-columns:45px 1fr auto;gap:7px;padding:10px}.leaderboard-full-head{font-size:6px}.leaderboard-full-person{gap:6px}.leaderboard-full-person>b{font-size:9px}.leaderboard-full-row>strong{font-size:9px}.leaderboard-full-panel>.leaderboard-note{padding:4px 10px 12px}}
+@media(max-width:760px){.affiliate-app{font-size:15px}.affiliate-nav a{min-height:46px;font-size:13px}.affiliate-nav-label,.panel-eyebrow{font-size:9px}.affiliate-breadcrumb{font-size:11px}.affiliate-welcome p,.workspace-heading p,.earnings-copy p,.network-analytics>p,.leaderboard-panel>p,.platform-state p{font-size:12px;line-height:1.6}.earnings-kicker{font-size:9px}.metric-top{font-size:8px;letter-spacing:.45px}.metric-card>small,.platform-sync small{font-size:10px}.resource-card .panel-eyebrow{font-size:9px}.resource-card p{font-size:11px}.resource-card a{font-size:11px}.profile-data-list>div>span,.profile-data-list>div>b{font-size:11px}}
+@media(max-width:380px){.affiliate-welcome p{font-size:11px}.metric-top{font-size:7px}.affiliate-nav a{font-size:12px}.resource-card p{font-size:10px}}

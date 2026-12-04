@@ -6,7 +6,9 @@ function send(res, status, payload) {
 
 export default async function verifyPayment(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
-  const { reference } = req.body || {};
+  const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 4 * 1024) return send(res, 413, { error: "Request body is too large." });
+  const { reference } = body;
   if (typeof reference !== "string" || !/^MFC-[a-zA-Z0-9-]{8,80}$/.test(reference)) {
     return send(res, 400, { error: "A valid payment reference is required." });
   }
@@ -15,6 +17,7 @@ export default async function verifyPayment(req, res) {
   try {
     const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+      signal: AbortSignal.timeout(15_000),
     });
     const verification = await verifyResponse.json();
     const transaction = verification.data;
@@ -23,10 +26,10 @@ export default async function verifyPayment(req, res) {
 
     const metadata = transaction.metadata || {};
     const product = metadata.product;
-    const offer = PAYMENT_PRODUCTS[product];
+    const offer = typeof product === "string" && Object.hasOwn(PAYMENT_PRODUCTS, product) ? PAYMENT_PRODUCTS[product] : null;
     const referralCode = typeof metadata.referral_code === "string" ? metadata.referral_code : "";
     const expectedAmount = expectedPaymentAmountMinor(product, Boolean(referralCode));
-    if ((product === "book" && referralCode && !/^[A-Za-z0-9_-]{2,80}$/.test(referralCode)) || !offer || transaction.reference !== reference || transaction.currency !== PAYMENT_CURRENCY || Number(transaction.amount) !== expectedAmount) {
+    if ((referralCode && !/^[A-Za-z0-9_-]{2,80}$/.test(referralCode)) || !offer || transaction.reference !== reference || transaction.currency !== PAYMENT_CURRENCY || Number(transaction.amount) !== expectedAmount) {
       return send(res, 400, { error: "The payment details do not match an MFC order. Please contact MFC support." });
     }
 
@@ -72,6 +75,7 @@ export default async function verifyPayment(req, res) {
         "Idempotency-Key": reference,
       },
       body: JSON.stringify(fulfillmentPayload),
+      signal: AbortSignal.timeout(15_000),
     });
     if (!fulfillment.ok) return send(res, 502, { error: "Payment received, but MFC could not finish your order yet. Keep your reference and contact MFC support." });
     return send(res, 200, { success: true, product });

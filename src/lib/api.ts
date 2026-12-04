@@ -22,8 +22,12 @@ export async function requestJson<T>(input: RequestInfo | URL, init?: RequestIni
     response = await fetch(input, {
       ...init,
       headers,
+      signal: init?.signal ?? AbortSignal.timeout(20_000),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new Error("The MFC request took too long. Please try again.");
+    }
     throw new Error("MFC API is unreachable. Check that the hostname in VITE_API_BASE_URL resolves and is online, then try again.");
   }
 

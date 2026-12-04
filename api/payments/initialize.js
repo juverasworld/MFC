@@ -10,23 +10,33 @@ export default async function initializePayment(req, res) {
   if (!process.env.PAYSTACK_SECRET_KEY || !process.env.APP_BASE_URL) {
     return send(res, 503, { error: "Secure checkout is not configured yet. Please contact MFC to complete your purchase." });
   }
-  const { product, name, email, phone, city, referralCode, country, countryCode } = req.body || {};
-  const offer = PAYMENT_PRODUCTS[product];
+  const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 16 * 1024) return send(res, 413, { error: "Request body is too large." });
+  const { product, name, email, phone, city, referralCode, country, countryCode } = body;
+  const offer = typeof product === "string" && Object.hasOwn(PAYMENT_PRODUCTS, product) ? PAYMENT_PRODUCTS[product] : null;
   if (!offer) return send(res, 400, { error: "Choose a valid MFC product." });
-  if (typeof name !== "string" || !name.trim() || typeof email !== "string" || !email.includes("@") || typeof phone !== "string" || !phone.trim()) {
+  const phoneDigits = typeof phone === "string" ? phone.replace(/\D/g, "") : "";
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 100 || typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || typeof phone !== "string" || !/^\+?[0-9\s().-]+$/.test(phone) || phoneDigits.length < 10 || phoneDigits.length > 15) {
     return send(res, 400, { error: "Enter your name, a valid email address and phone number." });
   }
-  if (product === "book" && (typeof city !== "string" || !city.trim())) {
+  if (product === "book" && (typeof city !== "string" || !city.trim() || city.trim().length > 120)) {
     return send(res, 400, { error: "Enter your city for delivery." });
   }
   if (product === "book" && (!process.env.MFC_API_BASE_URL || !process.env.MFC_FULFILLMENT_TOKEN)) {
     return send(res, 503, { error: "Book order fulfillment is not configured yet. Please contact MFC before paying." });
   }
-  if (product === "book" && referralCode && (typeof referralCode !== "string" || !/^[A-Za-z0-9_-]{2,80}$/.test(referralCode))) {
+  if (referralCode !== undefined && referralCode !== "" && (typeof referralCode !== "string" || !/^[A-Za-z0-9_-]{2,80}$/.test(referralCode))) {
     return send(res, 400, { error: "This advocate referral code is not valid." });
   }
 
-  const baseUrl = process.env.APP_BASE_URL.replace(/\/$/, "");
+  let baseUrl;
+  try {
+    const configuredBaseUrl = new URL(process.env.APP_BASE_URL);
+    if (!["https:", ...(process.env.NODE_ENV === "production" ? [] : ["http:"])].includes(configuredBaseUrl.protocol)) throw new Error();
+    baseUrl = configuredBaseUrl.origin;
+  } catch {
+    return send(res, 503, { error: "Secure checkout is not configured correctly. Please contact MFC." });
+  }
   const reference = `MFC-${Date.now()}-${randomUUID().replaceAll("-", "").slice(0, 10)}`;
   const amount = expectedPaymentAmountMinor(product, Boolean(referralCode));
   const metadata = {
@@ -44,10 +54,11 @@ export default async function initializePayment(req, res) {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: email.trim(), amount, currency: PAYMENT_CURRENCY, reference,
+        email: email.trim().toLowerCase(), amount, currency: PAYMENT_CURRENCY, reference,
         callback_url: `${baseUrl}/checkout?product=${product}${referralCode ? `&ref=${encodeURIComponent(referralCode)}` : ""}`,
         metadata,
       }),
+      signal: AbortSignal.timeout(15_000),
     });
     const result = await paystackResponse.json();
     if (!paystackResponse.ok || !result.status || !result.data?.authorization_url) {

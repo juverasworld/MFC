@@ -43,7 +43,7 @@ const jsonHeaders = { "Content-Type": "application/json", Accept: "application/j
 
 export function readMfcSession(): MfcSession | null {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem("mfc_advocate_session") || "null");
+    const value: unknown = JSON.parse(sessionStorage.getItem("mfc_advocate_session") || "null");
     if (!value || typeof value !== "object") return null;
     const session = value as Partial<MfcSession>;
     return typeof session.token === "string" && session.data && typeof session.data.id === "number"
@@ -55,10 +55,11 @@ export function readMfcSession(): MfcSession | null {
 }
 
 export function saveMfcSession(session: MfcSession) {
-  localStorage.setItem("mfc_advocate_session", JSON.stringify(session));
+  sessionStorage.setItem("mfc_advocate_session", JSON.stringify(session));
 }
 
 export function clearMfcSession() {
+  sessionStorage.removeItem("mfc_advocate_session");
   localStorage.removeItem("mfc_advocate_session");
 }
 
@@ -111,9 +112,15 @@ export async function resetMfcPassword(input: {
   }, { allowEmptyResponse: true });
 }
 
-export async function resendVerification(token: string) {
+export async function sendVerificationNotification(input: {
+  name: string;
+  email: string;
+  phone_no: string;
+  password: string;
+  password_confirmation: string;
+}, token: string) {
   return requestJson<{ message?: string }>(mfcApiUrl("auth/email/verification-notification"), {
-    method: "POST", headers: { ...jsonHeaders, ...bearerHeaders(token) }, body: JSON.stringify({}),
+    method: "POST", headers: { ...jsonHeaders, ...bearerHeaders(token) }, body: JSON.stringify(input),
   });
 }
 
