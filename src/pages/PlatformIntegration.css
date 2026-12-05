@@ -23,14 +23,14 @@
 .affiliate-app .affiliate-profile>button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:6px;color:#718176;background:transparent}
 .affiliate-app .api-data-label{padding:5px 7px;border:1px solid #d7e8d9;border-radius:4px;color:#39734e;background:#f1f8f0;font-size:7px;font-weight:700;letter-spacing:.8px}
 .platform-state{display:grid;justify-items:center;align-content:center;gap:10px;min-height:calc(100vh - 62px);padding:36px 24px;color:#75827a;text-align:center}
-.platform-state h1,.platform-state h2{max-width:620px;margin:0;color:#29392e;font:700 clamp(21px,3vw,30px)/1.2 Manrope,sans-serif}
+.platform-state h1,.platform-state h2{max-width:620px;margin:0;color:#29392e;font:700 clamp(21px,3vw,30px)/1.2 'Bricolage Grotesque',sans-serif}
 .platform-state p{max-width:520px;margin:0;color:#78867b;font-size:13px;line-height:1.7}
 .platform-state.compact{min-height:250px;margin:18px 0;padding:28px;border:1px solid #e6ece6;border-radius:11px;background:#fff}
 .platform-state-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
 .affiliate-app .outline-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid #dce6dd;border-radius:7px;color:#3b644a;background:#fff;font-size:10px;font-weight:700}
 .affiliate-app .outline-action:disabled{opacity:.65;cursor:wait}
 .enrollment-banner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px;margin:0 0 14px;padding:18px 20px;border:1px solid #eadfc8;border-radius:10px;background:linear-gradient(120deg,#fffaf0,#f8f5eb)}
-.enrollment-banner h2{margin:7px 0;color:#374337;font:700 clamp(17px,2vw,22px) Manrope,sans-serif}
+.enrollment-banner h2{margin:7px 0;color:#374337;font:700 clamp(17px,2vw,22px) 'Bricolage Grotesque',sans-serif}
 .enrollment-banner p{margin:0;color:#7d8276;font-size:10px;line-height:1.65}
 .enrollment-banner>.checkout-submit{display:flex;align-items:center;justify-content:center;gap:10px;min-width:210px;padding:12px 15px;border:0;border-radius:7px;color:white;background:#16764f;font-size:10px;font-weight:700}
 .enrollment-banner>.checkout-submit:disabled{opacity:.65;cursor:wait}
@@ -42,7 +42,7 @@
 .live-payout-summary{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}
 .live-payout-summary>div{min-height:120px;padding:17px;border:1px solid #e6ece6;border-radius:9px;background:#fff}
 .live-payout-summary>div>span{display:block;color:#8b978e;font-size:8px;font-weight:700;letter-spacing:1px}
-.live-payout-summary>div>b{display:block;margin:12px 0 5px;color:#314638;font:700 24px Manrope,sans-serif}
+.live-payout-summary>div>b{display:block;margin:12px 0 5px;color:#314638;font:700 24px 'Bricolage Grotesque',sans-serif}
 .live-payout-summary>div>small{color:#8c978e;font-size:9px}
 .store-affiliate-card code{display:block;overflow-wrap:anywhere;color:#3b684e;font-size:10px}
 .store-buy-button{display:inline-flex;align-items:center;gap:10px;text-decoration:none}

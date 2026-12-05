@@ -29,10 +29,10 @@ function AppContent() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/landing" element={<LandingPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/advocate/join" element={<AdvocateAccessPage mode="join" />} />
-        <Route path="/advocate/login" element={<AdvocateAccessPage mode="login" />} />
-        <Route path="/advocate/forgot-password" element={<AdvocateAccessPage mode="forgot" />} />
-        <Route path="/auth/reset-password" element={<AdvocateAccessPage mode="reset" />} />
+        <Route path="/advocate/join" element={<AdvocateAccessPage key="advocate-join" mode="join" />} />
+        <Route path="/advocate/login" element={<AdvocateAccessPage key="advocate-login" mode="login" />} />
+        <Route path="/advocate/forgot-password" element={<AdvocateAccessPage key="advocate-forgot" mode="forgot" />} />
+        <Route path="/auth/reset-password" element={<AdvocateAccessPage key="password-reset" mode="reset" />} />
         <Route path="/dashboard" element={<AffiliateExperience />} />
         <Route path="/dashboard/:section" element={<AffiliateExperience />} />
         <Route path="/companion" element={<Navigate replace to="/dashboard" />} />

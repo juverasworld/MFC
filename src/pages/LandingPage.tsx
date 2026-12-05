@@ -15,10 +15,6 @@ import mfcLogo from "../assets/logo.jpg";
 import "./LandingPage.css";
 import "../styles/ProductPolish.css";
 
-const familyPhoto = "https://img.magnific.com/free-photo/low-angle-woman-holding-cute-baby_23-2149531354.jpg";
-const familyPhotoCredit = "https://www.freepik.com/free-photo/low-angle-woman-holding-cute-baby_29451356.htm";
-const familyPlayPhoto = "https://img.magnific.com/free-photo/family-with-little-daughter-lavender-field-beautiful-woman-cute-baby-playing-meadow-field-family-holiday-summer-day_1157-39031.jpg";
-const familyPlayCredit = "https://www.freepik.com/free-photo/family-with-little-daughter-lavender-field-beautiful-woman-cute-baby-playing-meadow-field-family-holiday-summer-day_10062817.htm";
 
 const journey = ["Before pregnancy", "Pregnancy", "Birth & early weeks", "Baby & child", "Postpartum", "Partner support"];
 const testimonials = [
@@ -180,16 +176,16 @@ export default function LandingPage() {
             <div className="choice-bottom"><b>{bookPrice} <small>{referralId ? "advocate referral price" : "direct MFC price"}</small></b><Link to={bookCheckout}>Buy the book <span aria-hidden="true">→</span></Link></div>
           </article>
           <article className="choice-card choice-advocate">
-            <img className="choice-image" src={familyPlayPhoto} alt="Parents spending a relaxed moment with their young child" loading="lazy" />
+            <img className="choice-image" src={authorPhoto} alt="Dr. OVO, creator of My Family Companion" loading="lazy" />
             <div><span className="choice-number">02 / FOR YOUR COMMUNITY</span><h3>Help another family find it.</h3><p>Join the MFC Health Advocate community for program access, product training and approved resources to share the book.</p></div>
             <div className="choice-bottom"><b>₦5,000 <small>one-time registration</small></b><Link to={advocateJoin}>Become an advocate <span aria-hidden="true">→</span></Link></div>
-            <small className="choice-footnote">Registration is separate from buying the book. Program terms are shown before payment.</small><a className="choice-photo-credit" href={familyPlayCredit} target="_blank" rel="noreferrer">Photo by Freepik</a>
+            <small className="choice-footnote">Registration is separate from buying the book. Program terms are shown before payment.</small>
           </article>
         </section>
 
         <section className="story-section" id="story">
           <div className="story-label"><span>WHY THIS WORK EXISTS</span><i /></div>
-          <div className="story-content"><blockquote>“I survived.<br />My sister didn’t.”</blockquote><figure className="story-family-photo"><img src={familyPhoto} alt="A mother holding her young child close" loading="lazy" /><figcaption>For the moments families share <a href={familyPhotoCredit} target="_blank" rel="noreferrer">Designed by Freepik</a></figcaption></figure><div><p className="story-lead">That loss shaped Dr. OVO’s resolve to make useful health knowledge easier for families to reach.</p><p>My Family Companion turns that purpose into a practical guide: clear information, real family questions and support for knowing when to speak with a qualified health professional.</p><div className="story-signoff"><b>DR. OVO</b><span>Founder, My Family Companion</span></div></div></div>
+          <div className="story-content"><blockquote>“I survived.<br />My sister didn’t.”</blockquote><figure className="story-family-photo"><img src={authorPhoto} alt="Dr. OVO, founder of My Family Companion" loading="lazy" /><figcaption>Dr. OVO · Founder, My Family Companion</figcaption></figure><div><p className="story-lead">That loss shaped Dr. OVO’s resolve to make useful health knowledge easier for families to reach.</p><p>My Family Companion turns that purpose into a practical guide: clear information, real family questions and support for knowing when to speak with a qualified health professional.</p><div className="story-signoff"><b>DR. OVO</b><span>Founder, My Family Companion</span></div></div></div>
         </section>
 
         <LandingTestimonials />

@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { phoneCountries } from "../data/phoneCountries";
+import authorPhoto from "../assets/author2.jpg";
+import bookPhoto from "../assets/WhatsApp Image 2025-07-09 at 08.47.50_9462555c.jpg";
 import {
   enrollPromoter,
+  getPromoterProfile,
   loginMfcUser,
   registerMfcUser,
   requestPasswordReset,
@@ -16,10 +19,6 @@ import "./PlatformIntegration.css";
 import "../styles/ProductPolish.css";
 
 type Mode = "join" | "login" | "forgot" | "reset";
-const familyPhoto = "https://img.magnific.com/free-photo/medium-shot-mother-holding-baby_23-2149531360.jpg";
-const familyPhotoCredit = "https://www.freepik.com/free-photo/medium-shot-mother-holding-baby_29451375.htm";
-const familyJourneyPhoto = "https://img.magnific.com/free-photo/low-angle-woman-holding-cute-baby_23-2149531354.jpg";
-const familyJourneyCredit = "https://www.freepik.com/free-photo/low-angle-woman-holding-cute-baby_29451356.htm";
 
 export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
   const isJoin = mode === "join";
@@ -30,7 +29,7 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
   const sponsorCode = searchParams.get("ref")?.trim() || "";
   const resetToken = searchParams.get("token")?.trim() || "";
   const [countryCode, setCountryCode] = useState("NG");
-  const [form, setForm] = useState({ name: "", email: searchParams.get("email") || "", phone: "", password: "", passwordConfirmation: "" });
+  const [form, setForm] = useState({ name: "", email: searchParams.get("email") || "", phone: "", referralCode: sponsorCode, password: "", passwordConfirmation: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -39,6 +38,11 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
   const [resending, setResending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const selectedCountry = useMemo(() => phoneCountries.find((country) => country.cca2 === countryCode) ?? phoneCountries[0], [countryCode]);
+  const showCompleted = completed && (isJoin || mode === "reset");
+
+  useEffect(() => {
+    if (sponsorCode) setForm((current) => ({ ...current, referralCode: sponsorCode }));
+  }, [sponsorCode]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,6 +91,18 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
       } else if (isLogin) {
         const session = await loginMfcUser(form.email.trim(), form.password);
         if (!session.token || !session.data) throw new Error("MFC returned an incomplete sign-in response.");
+        if (!session.data.email_verified_at) {
+          throw new Error("Verify your email from the MFC message before signing in.");
+        }
+        let promoterProfile;
+        try {
+          promoterProfile = await getPromoterProfile(session.token);
+        } catch {
+          throw new Error("Your email is verified, but MFC is still preparing your promoter enrollment. Try signing in again shortly.");
+        }
+        if (!promoterProfile?.id || !promoterProfile.referral_code) {
+          throw new Error("Your email is verified, but your promoter enrollment is not ready yet. Try again after MFC finishes setting up your profile.");
+        }
         saveMfcSession(session);
         navigate("/dashboard", { replace: true });
       } else if (isForgot) {
@@ -145,22 +161,21 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
     <header className="access-header"><Link to="/landing" className="checkout-brand"><span className="checkout-mark">MFC</span><span><b>My Family Companion</b><small>HEALTH ADVOCATE PROGRAM</small></span></Link><span>{eyebrow}</span></header>
     <div className="access-layout">
     <aside className="access-visual" aria-label="Family health learning">
-      <img src={familyPhoto} alt="A mother holding her baby in a calm, bright home" fetchPriority="high" />
-      <img className="access-visual-inset" src={familyJourneyPhoto} alt="" loading="lazy" />
+      <img src={authorPhoto} alt="Dr. OVO, creator of My Family Companion" fetchPriority="high" />
+      <img className="access-visual-inset" src={bookPhoto} alt="" loading="lazy" />
       <div className="access-visual-shade" />
       <div className="access-visual-copy"><span>MY FAMILY COMPANION</span><h2>Clear guidance for the moments that matter.</h2><p>Learn, share and support families with confidence.</p></div>
-      <div className="access-photo-credits"><a href={familyPhotoCredit} target="_blank" rel="noreferrer">Photo by Freepik</a><a href={familyJourneyCredit} target="_blank" rel="noreferrer">Second photo by Freepik</a></div>
     </aside>
     <section className="access-card">
-      <Link to={isJoin && completed ? `/advocate/login?email=${encodeURIComponent(form.email.trim())}` : "/landing"} className="access-back">← &nbsp;{isJoin && completed ? "Back to sign in" : "Back to MFC"}</Link>
-      {completed ? <>
+      <Link to={isJoin && showCompleted ? `/advocate/login?email=${encodeURIComponent(form.email.trim())}` : "/landing"} className="access-back">← &nbsp;{isJoin && showCompleted ? "Back to sign in" : "Back to MFC"}</Link>
+      {showCompleted ? <>
         <span className="checkout-success-icon">✓</span>
         <span className="checkout-eyebrow">{isJoin ? "CHECK YOUR EMAIL" : "REQUEST RECEIVED"}</span>
         <h1>{isJoin ? "Verify your email to continue." : "You’re all set for the next step."}</h1>
         <p className="access-intro">{notice}</p>
         {isJoin && <><ol className="access-progress" aria-label="Promoter signup progress"><li className="is-complete"><span>1</span><b>Account created</b></li><li className="is-current"><span>2</span><b>Verify your email</b></li><li><span>3</span><b>Sign in & activate</b></li></ol><div className="access-program-note"><b>What happens next</b><span>Verify the email address you registered with, then sign in. Your ₦5,000 one-time promoter fee is paid from your promoter dashboard. Book purchase is separate.</span></div>{error && <p className="access-error" role="alert">{error}</p>}<button className="access-text-button" onClick={() => void resend()} disabled={resending || !verificationToken}>{resending ? "Sending…" : "Resend verification email"}</button></>}
         {mode === "reset" && <Link className="checkout-submit" to="/advocate/login">Continue to sign in <span aria-hidden="true">→</span></Link>}
-        {isJoin && <Link className="checkout-submit verified-signin-cta" to={`/advocate/login?email=${encodeURIComponent(form.email.trim())}`}>I’ve verified my email · Continue to sign in <span aria-hidden="true">→</span></Link>}
+        {isJoin && <button type="button" className="checkout-submit verified-signin-cta" onClick={() => navigate(`/advocate/login?email=${encodeURIComponent(form.email.trim())}`, { replace: true })}>I’ve verified my email · Continue to sign in <span aria-hidden="true">→</span></button>}
         {isForgot && <Link className="checkout-submit" to="/advocate/login">Back to sign in <span aria-hidden="true">→</span></Link>}
       </> : <>
         <span className="checkout-eyebrow">{eyebrow}</span>
@@ -172,12 +187,12 @@ export default function AdvocateAccessPage({ mode }: { mode: Mode }) {
             : isForgot
               ? "Enter your account email. If it’s registered, MFC will send a password reset link."
               : "Use the email address that received your password reset link."}</p>
-        {sponsorCode && isJoin && <div className="access-sponsor"><span>Invitation code</span><b>{sponsorCode}</b><small>The published promoter enrollment request does not include a sponsor-code field, so MFC cannot confirm referral credit from this sign-up yet.</small></div>}
         {isJoin && <div className="access-program-note"><b>Promoter registration · ₦5,000</b><span>Includes promoter profile and referral access after MFC confirms your enrollment. This does not include the book.</span></div>}
         <form className="access-form" onSubmit={submit}>
           {isJoin && <label>Full name<input required autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your name" /></label>}
           <label>Email address<input type="email" required autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="you@example.com" /></label>
           {isJoin && <label>Phone number<div className="access-phone"><select aria-label="Country calling code" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>{phoneCountries.map((country) => <option key={country.cca2} value={country.cca2}>{country.flag} {country.dialCode} · {country.name}</option>)}</select><input type="tel" required autoComplete="tel-national" inputMode="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="Phone number" /></div></label>}
+          {isJoin && <label>Referral ID <span className="optional-label">optional</span><input autoComplete="off" value={form.referralCode} onChange={(event) => setForm({ ...form, referralCode: event.target.value.trimStart() })} placeholder="Enter an invitation code" /><small className="access-field-hint">Pre-filled when you open an MFC advocate link.</small></label>}
           {isLogin && <label>Password<div className="access-password"><input type={showPassword ? "text" : "password"} required autoComplete="current-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Your password" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button></div></label>}
           {(isJoin || mode === "reset") && <>
             <label>Password<div className="access-password"><input type={showPassword ? "text" : "password"} required minLength={8} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="At least 8 characters" /><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button></div><small className="access-field-hint">Use at least 8 characters.</small></label>

@@ -75,8 +75,6 @@
 .access-visual>img.access-visual-inset { position: absolute; z-index: 2; inset: auto 20px 58px auto; width: 106px; height: 136px; border: 5px solid #fff; border-radius: 13px; object-fit: cover; object-position: 55% center; box-shadow: 0 12px 28px #10261d55; }
 .access-visual-copy { right: 128px; bottom: 49px; left: 28px; }
 .access-visual-copy h2 { font-size: clamp(28px, 3vw, 39px); }
-.access-photo-credits { position: absolute; right: 15px; bottom: 15px; z-index: 3; display: grid; gap: 3px; text-align: right; }
-.access-photo-credits a { color: #f2f5f0; font-size: 8px; text-decoration: underline; text-underline-offset: 2px; }
 .access-password { position: relative; }
 .access-password input { padding-right: 62px; }
 .access-password button { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); padding: 7px 3px; border: 0; background: transparent; color: #287451; font: 700 12px 'Poppins'; cursor: pointer; }
@@ -97,8 +95,6 @@
   .access-visual-copy h2 { max-width: 320px; font-size: clamp(23px, 5vw, 30px); }
   .access-visual-copy p { font-size: 10px; }
   .access-visual>img.access-visual-inset { right: 12px; bottom: 42px; width: 70px; height: 90px; border-width: 4px; border-radius: 10px; }
-  .access-photo-credits { right: 12px; bottom: 8px; }
-  .access-photo-credits a { font-size: 7px; }
 }
 @media (max-width: 420px) {
   .access-layout .access-card { padding: 23px 18px 21px; }

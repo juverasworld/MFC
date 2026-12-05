@@ -1266,8 +1266,6 @@
 .choice-book .choice-image { object-position: center 46%; }
 .choice-advocate .choice-image { object-position: center 40%; }
 .choice-card>div:first-of-type { min-height: 0; }
-.choice-photo-credit { position: absolute; top: 133px; right: 15px; padding: 4px 7px; border-radius: 4px; background: #10261d9c; color: #fff; font-size: 8px; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 580px) {
   .choice-card .choice-image { height: 180px; margin-bottom: 18px; }
-  .choice-photo-credit { top: 169px; }
 }
